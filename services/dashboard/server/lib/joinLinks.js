@@ -2,7 +2,9 @@
 // the dashboard's Join buttons. Each goes to the game's start place, which for Clean Up The City is its lobby (a
 // city is a reserved server, which no link can open), and the lobby sends the player on:
 // - { city: { o, s } } names a city, owner ID and slot: the game's own invite format (its Services/Lobby/Invites,
-//   read by Systems/Lobby/InviteArrivals), judged by the backend as an invite is (api/slots.js `judge`)
+//   read by Systems/Lobby/InviteArrivals), judged by the backend (api/slots.js `judge`): staff, whom the game
+//   server knows by their roles, go in whatever its sharing, and a city nobody is playing is opened for them;
+//   anyone else is judged as an invite is, so a link gives them nothing an invite wouldn't
 // - { follow } names a player to join wherever they are, for staff, as the game's /join command does
 // Nothing secret goes in a link: never a reserved server's access code
 

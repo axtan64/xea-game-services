@@ -29,7 +29,8 @@ const count = (table) => (table && typeof table === 'object' ? Object.values(tab
 const nameOf = (profile) => profile?.name || profile?.username || profile?.userId || 'them';
 
 // What the Join buttons do (server/lib/joinLinks.js)
-const JOIN_CITY_TIP = 'Starts Roblox in the lobby, which sends you on into this city as an invite does';
+const JOIN_CITY_TIP = 'Starts Roblox in the lobby, which sends you on into this city whatever its sharing (staff only)';
+const OPEN_CITY_TIP = 'Nobody is playing it: starts Roblox in the lobby, which opens this city on a new server and sends you in, whatever its sharing (staff only)';
 const JOIN_PLAYER_TIP = 'Starts Roblox in the lobby, which finds the server they are in and sends you there, as /join does';
 
 // Where they are, as Discord shows what someone is playing, with a Join button to follow them there
@@ -448,16 +449,14 @@ function Cities({ data }) {
                                     <td>{slot.slot}</td>
                                     <td>{percent(slot.cleanShare)}</td>
                                     <td>{money(slot.cash)}</td>
-                                    <td>{duration(slot.playTime)}{slot.finishedIn != null ? <span className="muted"> · finished in {duration(slot.finishedIn)}</span> : null}</td>
+                                    <td>{duration(slot.playTime)}{slot.finishedIn > 0 ? <span className="muted"> · finished in {duration(slot.finishedIn)}</span> : null}</td>
                                     <td>{slot.access}{slot.allowAway ? ', while away' : ''}{slot.members ? <span className="muted"> · {slot.members} invited</span> : null}</td>
                                     <td className="nowrap" data-tip={dateTime(slot.lastPlayedAt)}>{timeAgo(slot.lastPlayedAt)}</td>
                                     <td className="right">
-                                        {slot.isLive ? (
-                                            <span className="tight">
-                                                <Badge tone="green">Live · {slot.playerCount}/{slot.maxPlayers}</Badge>
-                                                <JoinButton url={slot.joinUrl} tip={JOIN_CITY_TIP} />
-                                            </span>
-                                        ) : null}
+                                        <span className="tight">
+                                            {slot.isLive ? <Badge tone="green">Live · {slot.playerCount}/{slot.maxPlayers}</Badge> : null}
+                                            <JoinButton url={slot.joinUrl} tip={slot.isLive ? JOIN_CITY_TIP : OPEN_CITY_TIP} />
+                                        </span>
                                     </td>
                                 </tr>
                             ))}

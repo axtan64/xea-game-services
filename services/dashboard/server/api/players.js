@@ -174,7 +174,10 @@ playersRouter.get('/:userId', async (req, res) => {
                 access: sharing?.access ?? 'Friends',
                 allowAway: sharing?.allowAway ?? false,
                 members: Array.isArray(sharing?.members) ? sharing.members.length : 0,
-                joinUrl: links && described.isLive ? links.city(userId, slot.slot) : null,
+                // Every city that has been played, live or not: the lobby takes staff into it past its sharing, and
+                // the backend opens one nobody is playing for them (the user, 2026-11-29). A never-played slot has
+                // nothing to see, and opening it would start the owner's new city without them
+                joinUrl: links && (described.isLive || slot.version > 0) ? links.city(userId, slot.slot) : null,
             };
         }),
         playing: playing

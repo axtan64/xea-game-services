@@ -7,7 +7,7 @@ import { useConfirm } from '../ui.jsx';
 import { dateTime, duration, money, percent, timeAgo } from '../format.js';
 
 const REFRESH_MS = 30 * 1000;
-const JOIN_TIP = 'Starts Roblox in the lobby, which sends you on into this city as an invite does';
+const JOIN_TIP = 'Starts Roblox in the lobby, which sends you on into this city whatever its sharing (staff only)';
 const RESTART_TIP = 'Saves this city and moves its players on to a fresh server of the same city';
 
 const cityKey = (city) => `${city.ownerId}:${city.slot}`;

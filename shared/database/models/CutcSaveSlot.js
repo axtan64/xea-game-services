@@ -4,6 +4,7 @@ const { getClient } = require('../client');
 const SUMMARY = {
     ownerId: true,
     slot: true,
+    name: true,
     version: true,
     cleanShare: true,
     cash: true,
@@ -57,6 +58,17 @@ const key = (ownerId, slot) => ({ ownerId: BigInt(ownerId), slot });
 
 // The most players any city holds, whatever its server says (the game's 100-player pass; Roblox's own limit)
 const MOST_PLAYERS = 100;
+
+// The longest name a city may have, in characters (the game's CityNames.MAX_LENGTH)
+const MAX_NAME_LENGTH = 24;
+
+// Whether a value is a city's name as the game sends it: already trimmed and filtered, with no control characters
+// or runs of spaces, and no longer than MAX_NAME_LENGTH characters
+const isName = (value) => typeof value === 'string'
+    && value.length > 0
+    && [...value].length <= MAX_NAME_LENGTH
+    && value === value.trim()
+    && !/[\u0000-\u001f\u007f]|\s\s/.test(value);
 
 // A lock nobody has refreshed for `staleMs` no longer holds: its server crashed or was shut without saving
 const staleBefore = (staleMs) => new Date(Date.now() - staleMs);
@@ -237,6 +249,24 @@ class CutcSaveSlot {
         return count === 1;
     }
 
+    /**
+     * Name the city, or with null give it back the game's default name. Any server may, the lobby's too: the name
+     * is kept apart from the save, so renaming a city being played never touches its lock or its save. Creates the
+     * slot (with no save yet) if the player has never used it, so a city can be named before it is first played.
+     * @param {string|null} name Already filtered by the game, and checked with isName
+     * @returns {object} The slot's summary, with the name it now has
+     */
+    static rename(ownerId, slot, name) {
+        const where = key(ownerId, slot);
+
+        return getClient().cutcSaveSlot.upsert({
+            where: { ownerId_slot: where },
+            create: { ...where, name },
+            update: { name },
+            select: SUMMARY,
+        });
+    }
+
     // Let go of the lock. False if it wasn't this server's (already released, or taken over)
     static async unlock(ownerId, slot, lockId) {
         const { count } = await getClient().cutcSaveSlot.updateMany({
@@ -259,5 +289,8 @@ class CutcSaveSlot {
         return count === 1;
     }
 }
+
+CutcSaveSlot.MAX_NAME_LENGTH = MAX_NAME_LENGTH;
+CutcSaveSlot.isName = isName;
 
 module.exports = CutcSaveSlot;

@@ -83,6 +83,7 @@ const readPresence = (req) => (typeof req.body?.presence === 'object' && req.bod
  *       properties:
  *         ownerId: { type: string }
  *         slot: { type: integer }
+ *         name: { type: string, nullable: true, description: "What its owner named the city, already filtered; null for the game's default" }
  *         version: { type: integer, description: Counts saves }
  *         cleanShare: { type: number, description: 0 to 1 }
  *         cash: { type: number }
@@ -419,6 +420,42 @@ slotsRouter.delete('/:ownerId/:slot', async (req, res) => {
     res.json({ deleted: false });
 });
 
+/**
+ * @swagger
+ * /slots/{ownerId}/{slot}/name:
+ *   put:
+ *     summary: Name a city, or give it back its default name
+ *     description: The game checks the asker owns the slot and puts the name through Roblox's text filter first (the user, 2026-11-29). The name is kept apart from the save, so a city being played may be renamed from any server, and its server learns the new name from its next save's answer. A slot never used is created (with no save yet), so a city can be named before it is first played. Wiping the slot forgets the name.
+ *     tags: [Slots]
+ *     parameters:
+ *       - { in: path, name: ownerId, required: true, schema: { type: string } }
+ *       - { in: path, name: slot, required: true, schema: { type: integer, minimum: 1, maximum: 3 } }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string, nullable: true, maxLength: 24, description: "Trimmed, with no control characters or runs of spaces; null, empty or left out for the game's default name" }
+ *     responses:
+ *       200:
+ *         description: Renamed. The slot's number and the name it now has
+ *         content:
+ *           application/json:
+ *             schema: { type: object, properties: { slot: { type: integer }, name: { type: string, nullable: true } } }
+ *       400: { description: The name is too long, untrimmed, or has control characters or runs of spaces }
+ */
+slotsRouter.put('/:ownerId/:slot/name', async (req, res) => {
+    // An empty name is the default too: the game sends "" rather than null
+    const name = req.body?.name || null;
+
+    if (name !== null && !CutcSaveSlot.isName(name))
+        return res.status(400).json({ error: `name must be null, or 1 to ${CutcSaveSlot.MAX_NAME_LENGTH} characters, trimmed, with no control characters or runs of spaces` });
+
+    const renamed = await CutcSaveSlot.rename(req.params.ownerId, req.slot, name);
+    res.json({ slot: renamed.slot, name: renamed.name });
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // Sharing: who may join a slot, and getting them into it
 // ---------------------------------------------------------------------------------------------------------------
@@ -428,9 +465,10 @@ slotsRouter.delete('/:ownerId/:slot', async (req, res) => {
  * @param {object} access The slot's CutcSlotAccess (or its defaults)
  * @param {object|null} slot The slot's summary, if it has ever been locked
  * @param {boolean} isFriend Whether the game server found the player to be the owner's Roblox friend
- * @param {boolean} [isStaff] Whether the game server found the player to be staff: they go into any city being
- *     played, shut, full or with its owner away (the user, 2026-11-20: admins "join private cities no matter
- *     what"), but never open one nobody is playing
+ * @param {boolean} [isStaff] Whether the game server found the player to be staff: they go into any city, shut,
+ *     full or with its owner away (the user, 2026-11-20: admins "join private cities no matter what"), and since
+ *     2026-11-29 open one nobody is playing (the dashboard's Join button on each of a player's cities), but never
+ *     one that has never been played, which would start a new city for its owner without them
  * @returns {{ allowed: boolean, live: boolean, reason?: string }} `live` says a server is playing it and can
  *     be joined. Reasons: Closed (shut to everyone), NotInvited, NotStarted (never played), OwnerAway, Full,
  *     InPlay (a server holds it that can't be joined)
@@ -439,15 +477,17 @@ function judge(access, slot, userId, isFriend, isStaff = false) {
     const held = slot != null && isLocked(slot);
     const live = held && slot.serverId != null && slot.accessCode != null;
 
+    const isStarted = live || (slot != null && slot.version > 0);
+
     if (held && !live) return { allowed: false, live, reason: 'InPlay' };
     if (String(access.ownerId) === String(userId)) return { allowed: true, live };
-    if (isStaff && live) return { allowed: true, live };
+    if (isStaff) return isStarted ? { allowed: true, live } : { allowed: false, live, reason: 'NotStarted' };
     if (access.access === 'Nobody') return { allowed: false, live, reason: 'Closed' };
 
     const isInvited = CutcSlotAccess.isMember(access, userId);
 
     if (!isInvited && !(access.access === 'Friends' && isFriend)) return { allowed: false, live, reason: 'NotInvited' };
-    if (!live && !(slot != null && slot.version > 0)) return { allowed: false, live, reason: 'NotStarted' };
+    if (!isStarted) return { allowed: false, live, reason: 'NotStarted' };
     if (!access.allowAway && !(live && slot.ownerPresent)) return { allowed: false, live, reason: 'OwnerAway' };
     if (live && slot.playerCount >= (slot.maxPlayers ?? MAX_PLAYERS)) return { allowed: false, live, reason: 'Full' };
 
@@ -523,6 +563,7 @@ slotsRouter.post('/joinable', async (req, res) => {
         cities.push({
             ownerId: String(access.ownerId),
             slot: access.slot,
+            name: slot.name ?? null,
             relation: CutcSlotAccess.isMember(access, userId) ? 'Invited' : 'Friend',
             allowAway: access.allowAway,
             cleanShare: slot.cleanShare,
@@ -683,7 +724,7 @@ slotsRouter.delete('/:ownerId/:slot/members', async (req, res) => {
  * /slots/{ownerId}/{slot}/enter:
  *   post:
  *     summary: Ask to go into a city, and learn which server to go to
- *     description: Checks the player may (the owner always may, and staff may go into any city being played). If a server is playing the city, or a party set off for it in the last 90 seconds, answers that server. Otherwise answers `Closed`, and the lobby reserves a server and asks again with it as `candidate`, which is recorded as the party's and answered `Opened` (or, if someone got there first, theirs is answered instead).
+ *     description: Checks the player may (the owner always may, and staff may go into any city that has been played, opening it if nobody is playing it). If a server is playing the city, or a party set off for it in the last 90 seconds, answers that server. Otherwise answers `Closed`, and the lobby reserves a server and asks again with it as `candidate`, which is recorded as the party's and answered `Opened` (or, if someone got there first, theirs is answered instead).
  *     tags: [Slots]
  *     parameters:
  *       - { in: path, name: ownerId, required: true, schema: { type: string } }
@@ -697,7 +738,7 @@ slotsRouter.delete('/:ownerId/:slot/members', async (req, res) => {
  *             properties:
  *               userId: { type: number, description: Who is asking }
  *               isFriend: { type: boolean, description: Whether the game server found them to be the owner's friend }
- *               isStaff: { type: boolean, description: "Whether the game server found them to be staff (the game's owner or an admin): they may go into any city being played, whatever its sharing" }
+ *               isStaff: { type: boolean, description: "Whether the game server found them to be staff (the game's owner or an admin): they may go into any city that has been played, whatever its sharing, opening it if nobody is playing it" }
  *               members: { type: array, items: { type: number }, description: Who travels with them }
  *               candidate:
  *                 type: object
