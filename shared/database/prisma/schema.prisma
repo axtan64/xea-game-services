@@ -164,6 +164,19 @@ model CutcPlayerStats {
     @@index([cashEarned])
 }
 
+// One player's save data in Merge and Launch (slug mal)
+model MalPlayerStats {
+    robloxId      BigInt   @id
+    timePlayed    Int      @default(0)
+    // { [settingId]: value }
+    settings      Json     @default("{}")
+    // Things the player has seen once, so they stop being pointed out: { [thingId]: true }
+    seen          Json     @default("{}")
+    ownedProducts Json     @default("{}")
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
+}
+
 // One of a player's save slots in Clean Up The City: a whole city, played by one game server at a time
 model CutcSaveSlot {
     id           String    @id @default(uuid())

@@ -1,10 +1,5 @@
-// Bans through Roblox's own ban system, Open Cloud's user restrictions (2026-11-20: Clean Up The City bans with
-// Players:BanAsync in game, so the dashboard bans the same way, and the Creator Hub's Bans page shows them all).
-// Roblox evicts a banned player from any server they're in and turns them away at join with the reason, so no
-// message to live servers is needed. Uses the game's Open Cloud key from its Game row, which needs the
-// universe.user-restriction:read and :write scopes. Games not listed here still ban through the database
-// (GameMembership), which their own servers check.
-const ROBLOX_BAN_GAMES = new Set(['cutc']);
+// Bans through Roblox's own ban system
+const ROBLOX_BAN_GAMES = new Set(['cutc', 'mal']);
 const BASE_URL = 'https://apis.roblox.com/cloud/v2';
 // Roblox's limits, in characters
 const MAX_DISPLAY_REASON = 400;
