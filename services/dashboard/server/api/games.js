@@ -43,5 +43,6 @@ gamesRouter.use('/:slug/restart', loadGame, require('./restart'));
 gamesRouter.use('/:slug/players', loadGame, require('./players'));
 gamesRouter.use('/:slug/moderation', loadGame, require('./moderation'));
 gamesRouter.use('/:slug/cities', loadGame, require('./cities'));
+gamesRouter.use('/:slug/servers', loadGame, require('./servers'));
 
 module.exports = gamesRouter;

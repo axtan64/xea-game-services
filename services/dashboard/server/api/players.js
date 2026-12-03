@@ -3,7 +3,7 @@ const { CutcSaveSlot, CutcSlotAccess, GameMembership, Purchase, User, STATS_MODE
 const { audit } = require('../lib/audit');
 const { PublishError, accountChanged, productGranted, tellLiveServers } = require('../lib/communication');
 const { describeMembership, describePurchase, describeSlot, purchasePeople } = require('../lib/describe');
-const { LIVE_WITHIN_MS } = require('../lib/games');
+const { LIVE_WITHIN_MS, hasCities: gameHasCities } = require('../lib/games');
 const holdings = require('../lib/holdings');
 const joinLinks = require('../lib/joinLinks');
 const { explosives, findGrantable, grantable } = require('../lib/products');
@@ -16,9 +16,6 @@ const playersRouter = Router({ mergeParams: true });
 const MAX_REASON = 200;
 const MOST_BAN_DAYS = 3650;
 const DAY_MS = 24 * 60 * 60 * 1000;
-// Games whose players have save slots (Clean Up The City's cities), and whose servers save every player's stats
-// each minute, so the dashboard can tell who is in the game (lib/holdings isPlaying)
-const HAS_CITIES = new Set(['cutc']);
 // How many players the search box previews
 const MOST_SEARCH_RESULTS = 6;
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
@@ -93,7 +90,7 @@ playersRouter.get('/search', async (req, res) => {
     }
     if (userIds.length === 0) return res.json({ results: [] });
 
-    const knowsPresence = HAS_CITIES.has(game.slug);
+    const knowsPresence = gameHasCities(game);
     const [people, stats, liveCities] = await Promise.all([
         getProfiles(userIds),
         Promise.all(userIds.map((userId) => (statsModel ? statsModel.get(userId) : null))),
@@ -125,7 +122,7 @@ playersRouter.get('/:userId', async (req, res) => {
     const { game } = req;
     const { userId } = req.params;
     const statsModel = STATS_MODELS_BY_SLUG[game.slug]?.Model;
-    const hasCities = HAS_CITIES.has(game.slug);
+    const hasCities = gameHasCities(game);
 
     const membership = await GameMembership.get(game.id, userId);
     const [standing, stats, purchases, slots, access, playing] = await Promise.all([

@@ -592,6 +592,11 @@ button.search-icon:hover { color: var(--interactive-hover); }
 .person-slot { display: inline-flex; min-width: 0; max-width: 100%; border-radius: 999px; }
 .person-slot.found { outline: 2px solid var(--blurple); outline-offset: 3px; background: rgba(88, 101, 242, 0.18); }
 
+/* Live servers: a server's JobId beside its icon, and a slow one's frame rate (Servers.jsx) */
+.server-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); }
+.server-name .code { overflow: hidden; text-overflow: ellipsis; }
+.server-slow { color: var(--yellow); }
+
 /* Picking servers to restart */
 .pick-head { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .pick-head .field-label { margin-bottom: 0; }

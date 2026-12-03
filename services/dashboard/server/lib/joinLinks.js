@@ -6,6 +6,8 @@
 //   server knows by their roles, go in whatever its sharing, and a city nobody is playing is opened for them;
 //   anyone else is judged as an invite is, so a link gives them nothing an invite wouldn't
 // - { follow } names a player to join wherever they are, for staff, as the game's /join command does
+// A public server is joined by its JobId instead (gameInstanceId), which needs no launch data: the Live servers
+// page's links, for a game with no cities
 // Nothing secret goes in a link: never a reserved server's access code
 
 // The start place rarely changes; Roblox is asked again after this long
@@ -39,8 +41,8 @@ function startUrl(placeId, launchData) {
     return `https://www.roblox.com/games/start?placeId=${placeId}&launchData=${encodeURIComponent(data)}`;
 }
 
-// The links for a game, or null when it has no universe ID or Roblox won't say its start place: { city(ownerId,
-// slot), follow(userId) }, each a URL
+// The links for a game, or null when it has no universe ID or Roblox won't say its start place: { placeId,
+// city(ownerId, slot), follow(userId), server(jobId) }, each but the first a URL
 async function forGame(game) {
     if (game.robloxUniverseId == null) return null;
 
@@ -48,8 +50,10 @@ async function forGame(game) {
     if (!placeId) return null;
 
     return {
+        placeId,
         city: (ownerId, slot) => startUrl(placeId, { city: { o: Number(ownerId), s: slot } }),
         follow: (userId) => startUrl(placeId, { follow: Number(userId) }),
+        server: (jobId) => `https://www.roblox.com/games/start?placeId=${placeId}&gameInstanceId=${encodeURIComponent(jobId)}`,
     };
 }
 

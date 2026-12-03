@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import { Badge, ErrorText, GameTopic, IconButton, JoinButton, Loading, Notice, Page, Person } from '../components.jsx';
 import { useGame } from '../games.jsx';
@@ -52,7 +53,7 @@ function CitySearch({ query, onChange }) {
 
 export default function Cities() {
     const { game } = useGame();
-    const { data, error, loading, reload } = useApi(game ? `/api/games/${game.slug}/cities` : null);
+    const { data, error, loading, reload } = useApi(game?.hasCities ? `/api/games/${game.slug}/cities` : null);
     const [query, setQuery] = useState('');
     const [restarting, setRestarting] = useState(null);
     const [status, setStatus] = useState(null);
@@ -99,6 +100,9 @@ export default function Cities() {
             reload();
         }
     }
+
+    // A game with no cities, picked in the rail while this page is open or reached by an old link, has Live servers
+    if (game && !game.hasCities) return <Navigate to="/servers" replace />;
 
     const needle = query.trim().replace(/^@/, '').toLowerCase();
     const cities = data?.supported ? data.cities : [];

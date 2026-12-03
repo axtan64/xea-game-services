@@ -4,16 +4,21 @@ import { Avatar, IconButton, ShellContext } from './components.jsx';
 import { acronym, useGame } from './games.jsx';
 import { Icon } from './icons.jsx';
 
-// Laid out as Discord is: a rail of games down the left (the XeaDev logo above them is home), a sidebar of the
-// pages for whichever is picked, and the page itself. Home's pages are about every game; the rest work on the game
-// picked in the rail
+// Laid out as Discord is: a rail of games down the left and their pages in a drawer next to it
 const HOME_PAGES = [
     { to: '/', label: 'Overview', icon: 'overview' },
     { to: '/games', label: 'Games', icon: 'gamepad' },
     { to: '/settings', label: 'Settings', icon: 'sliders' },
 ];
 const GAME_SECTIONS = [
-    { title: 'Community', pages: [{ to: '/players', label: 'Players', icon: 'users' }, { to: '/cities', label: 'Live cities', icon: 'building' }] },
+    {
+        title: 'Community',
+        pages: [
+            { to: '/players', label: 'Players', icon: 'users' },
+            { to: '/cities', label: 'Live cities', icon: 'building', when: (game) => Boolean(game?.hasCities) },
+            { to: '/servers', label: 'Live servers', icon: 'server', when: (game) => Boolean(game) && !game.hasCities },
+        ],
+    },
     { title: 'Staff', pages: [{ to: '/moderation', label: 'Moderation', icon: 'shield' }, { to: '/announce', label: 'Announce', icon: 'megaphone' }] },
     { title: 'Store', pages: [{ to: '/purchases', label: 'Purchases', icon: 'receipt' }] },
 ];
@@ -24,7 +29,10 @@ function isActive(pathname, to) {
     return to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 }
 
+// Whichever game is picked: a page another game has is still a game page
 const isGamePage = (pathname) => GAME_SECTIONS.some((section) => section.pages.some((page) => isActive(pathname, page.to)));
+
+const pagesFor = (section, game) => section.pages.filter((page) => !page.when || page.when(game));
 
 function RailItem({ active, tip, onClick, children, className = '' }) {
     return (
@@ -114,7 +122,7 @@ export default function Shell({ profile, children }) {
                             {gameMode ? GAME_SECTIONS.map((section) => (
                                 <div className="nav-section" key={section.title}>
                                     <NavCategory title={section.title} />
-                                    {section.pages.map((page) => <NavItem key={page.to} page={page} pathname={location.pathname} />)}
+                                    {pagesFor(section, game).map((page) => <NavItem key={page.to} page={page} pathname={location.pathname} />)}
                                 </div>
                             )) : (
                                 <>

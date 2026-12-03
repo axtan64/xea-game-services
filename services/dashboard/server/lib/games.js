@@ -2,6 +2,13 @@ const { Game } = require('database');
 const { getCcuNow } = require('./ccu');
 const { isMessagingReady } = require('./communication');
 
+// Games whose players have save slots (Clean Up The City's cities), and whose servers save every player's stats
+// each minute, so the dashboard can tell who is in the game (lib/holdings isPlaying). Such a game has the Live
+// cities page; any other has Live servers, Roblox's own list of its public servers (lib/liveServers)
+const HAS_CITIES = new Set(['cutc']);
+
+const hasCities = (game) => HAS_CITIES.has(game.slug);
+
 // How long a city's lock holds without a save or heartbeat. Must match LOCK_STALE_MS in services/users/api/slots.js
 const LIVE_WITHIN_MS = 150 * 1000;
 
@@ -21,6 +28,8 @@ function describeGame(game) {
         hasApiKey: Boolean(game.robloxOpenCloudApiKey),
         apiKeyMasked: mask(game.robloxOpenCloudApiKey),
         messagingReady: isMessagingReady(game),
+        // Whether its servers are cities kept by save slots: which of Live cities and Live servers its sidebar has
+        hasCities: hasCities(game),
         // Players in it at once: the most seen and when, and the last count read ({ playing, at }, or null)
         peakCcu: game.peakCcu,
         peakCcuAt: game.peakCcuAt,
@@ -37,4 +46,4 @@ async function loadGame(req, res, next) {
     next();
 }
 
-module.exports = { LIVE_WITHIN_MS, describeGame, loadGame };
+module.exports = { LIVE_WITHIN_MS, describeGame, hasCities, loadGame };

@@ -173,6 +173,33 @@ model MalPlayerStats {
     // Things the player has seen once, so they stop being pointed out: { [thingId]: true }
     seen          Json     @default("{}")
     ownedProducts Json     @default("{}")
+    coins         Float    @default(0)
+    // The hangar's grid: each slot's rocket tier, 0 for an empty one. A new player starts with three rockets
+    hangar        Json     @default("[1,1,1,0,0,0,0,0,0,0]")
+    // { [upgradeId]: level }
+    upgrades      Json     @default("{}")
+    // Rockets built at the current Build level, which each make the next dearer
+    buildCount    Int      @default(0)
+    // Kept through rebirths
+    stardust      Float    @default(0)
+    rebirths      Int      @default(0)
+    // The highest row reached since the last rebirth, and ever
+    runAltitude   Float    @default(0)
+    bestAltitude  Float    @default(0)
+    // The highest tier of rocket ever owned
+    bestRocket    Int      @default(1)
+    // Damage dealt to each boss's wall since the last rebirth: { [bossId]: damage }
+    bossDamage    Json     @default("{}")
+    // The Sky Index: { [entryId]: timesFound }, and { [entryId]: true } for each reward claimed
+    skyIndex      Json     @default("{}")
+    indexClaimed  Json     @default("{}")
+    // The quests of the current six hours and the streak: { period, progress, claimed, streak, streakDay }
+    quests        Json     @default("{}")
+    // Unix seconds: when the free gift was last claimed, and when the coin potion runs out
+    giftAt        Int      @default(0)
+    potionUntil   Int      @default(0)
+    // Launches made, ever; the next launch's sky is seeded from it
+    launches      Int      @default(0)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 }

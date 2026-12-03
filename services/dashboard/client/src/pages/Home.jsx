@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../api.js';
 import { Callout, ErrorText, Loading, Page, SectionTitle, Stat } from '../components.jsx';
 import { dateTime, number, robux, timeAgo } from '../format.js';
-import { acronym } from '../games.jsx';
+import { acronym, useGame } from '../games.jsx';
 import { PurchaseTable } from './Purchases.jsx';
 
 // The server reads each game's players once a minute (server/lib/ccu.js), so the page asks again as often
 const REFRESH_MS = 60 * 1000;
+// The game the overview's cities are counted for (server/api/overview.js)
+const CITIES_SLUG = 'cutc';
 
 // The most players in each game at once, and how many are in it now, for every game with a universe ID
 function Concurrency({ games }) {
@@ -46,6 +48,7 @@ function Concurrency({ games }) {
 
 export default function Home() {
     const { data, error, loading, reload } = useApi('/api/overview');
+    const { choose } = useGame();
 
     useEffect(() => {
         const timer = setInterval(reload, REFRESH_MS);
@@ -71,7 +74,7 @@ export default function Home() {
                     <SectionTitle>Clean Up The City</SectionTitle>
                     <div className="stats">
                         <Stat label="Players ever" value={number(data.cutc.players)} />
-                        <Stat label="Cities being played" value={number(data.cutc.liveCities)} sub={<Link to="/cities">See them</Link>} />
+                        <Stat label="Cities being played" value={number(data.cutc.liveCities)} sub={<Link to="/cities" onClick={() => choose(CITIES_SLUG)}>See them</Link>} />
                         <Stat label="Players in cities" value={number(data.cutc.playersInCities)} />
                     </div>
 
