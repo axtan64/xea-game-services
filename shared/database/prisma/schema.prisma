@@ -202,6 +202,9 @@ model MalPlayerStats {
     launches      Int      @default(0)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
+
+    // The altitude leaderboard reads the top of it and counts the players above one
+    @@index([bestAltitude])
 }
 
 // One of a player's save slots in Clean Up The City: a whole city, played by one game server at a time
