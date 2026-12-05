@@ -182,9 +182,15 @@ model MalPlayerStats {
     upgrades      Json     @default("{}")
     // Rockets built at the current Build level, which each make the next dearer
     buildCount    Int      @default(0)
-    // Kept through rebirths; a BigNumber's text, as coins is
+    // Paid by Stellarify and spent on the Star Chart's stars, kept through rebirths and Stellarifies; a BigNumber's
+    // text, as coins is
     stardust      String   @default("0;0")
     rebirths      Int      @default(0)
+    // Stellarify, the reset above rebirth: how many, kept for good; the Star Chart's stars lit, { [starId]: true };
+    // and the highest row reached since the last Stellarify, which its Stardust is paid by
+    stellarifies    Int      @default(0)
+    starChart       Json     @default("{}")
+    stellarAltitude Float    @default(0)
     // The highest row reached since the last rebirth, and ever
     runAltitude   Float    @default(0)
     bestAltitude  Float    @default(0)
