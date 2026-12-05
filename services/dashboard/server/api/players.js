@@ -51,6 +51,9 @@ playersRouter.use('/:userId', (req, res, next) => {
     next();
 });
 
+// Their saved data, seen and changed field by field
+playersRouter.use('/:userId/data', require('./savedData'));
+
 // Finds a player by username or user ID. Digits are an ID; put @ before a username made only of digits
 playersRouter.get('/find', async (req, res) => {
     const query = String(req.query.q ?? '').trim();

@@ -99,4 +99,4 @@ class MalPlayerStats extends createPlayerStatsModel('malPlayerStats', STAT_FIELD
 
 MalPlayerStats.BOARDS = BOARDS;
 
-module.exports = { MalPlayerStats, STAT_FIELDS, RANKED_FIELDS };
+module.exports = { MalPlayerStats, STAT_FIELDS, BIG_FIELDS, RANKED_FIELDS };

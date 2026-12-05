@@ -7,6 +7,9 @@ const cookieParser = require('cookie-parser');
 const PORT = process.env.PORT || 3006;
 
 const app = express();
+// A city's save, changed in the saved-data editor, may be megabytes, as the users service takes them; anything else
+// fits the default 100kb
+app.use('/api/games/:slug/players/:userId/data/slots', express.json({ limit: '4mb' }));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -28,6 +31,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'No such API route' 
 // An error a route threw (Express 5 passes on rejected promises): a bad JSON body is the caller's, anything else ours
 app.use('/api', (err, req, res, next) => {
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request body isn\'t valid JSON' });
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That is too big to send' });
 
     // Roblox's ban API said no, or the game isn't set up for it: say why
     if (err instanceof BanError) return res.status(err.status).json({ error: err.message });

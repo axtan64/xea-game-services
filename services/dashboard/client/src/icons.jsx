@@ -28,6 +28,9 @@ const PATHS = {
     bomb: <><circle cx="11" cy="14" r="7" /><path d="m16 9 2.5-2.5M19.5 3.5 21 2M20 7h1.5M17 3V1.5" /></>,
     chart: <><path d="M3 20h18" /><path d="m4 15 5-5 4 4 7-7" /></>,
     key: <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M17 6l3 3M14 9l2 2" /></>,
+    database: <><ellipse cx="12" cy="5.5" rx="8" ry="3" /><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+    pencil: <><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" /><path d="m14.5 5.5 3 3" /></>,
+    undo: <><path d="M4 9h11a5 5 0 0 1 0 10H8" /><path d="m8 5-4 4 4 4" /></>,
 };
 
 export function Icon({ name, size = 20, className = '', strokeWidth = 2 }) {

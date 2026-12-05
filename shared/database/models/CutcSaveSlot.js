@@ -1,3 +1,4 @@
+const { Prisma } = require('@prisma/client');
 const { getClient } = require('../client');
 
 // What the lobby shows of a slot: everything but the save itself, which can be large
@@ -272,6 +273,31 @@ class CutcSaveSlot {
         const { count } = await getClient().cutcSaveSlot.updateMany({
             where: { ...key(ownerId, slot), lockId },
             data: { lockId: null, lockedAt: null, ...NO_SESSION },
+        });
+
+        return count === 1;
+    }
+
+    /**
+     * Change columns of a slot nobody is playing, as the dashboard's saved-data editor does. A change to the save
+     * counts as a save (`version` goes up), so the game's DataStore copy of the city from before it is older and
+     * never played in its place (the game's SaveBackups). `data: null` empties the save, as a slot never played has
+     * @param {object} fields Columns and their new values, already checked
+     * @returns {boolean} False if a server is playing it (or there was none)
+     */
+    static async edit(ownerId, slot, fields, staleMs) {
+        const data = { ...fields };
+        if (Object.hasOwn(data, 'data')) {
+            if (data.data === null) data.data = Prisma.DbNull;
+            data.version = { increment: 1 };
+        }
+
+        const { count } = await getClient().cutcSaveSlot.updateMany({
+            where: {
+                ...key(ownerId, slot),
+                OR: [{ lockId: null }, { lockedAt: null }, { lockedAt: { lt: staleBefore(staleMs) } }],
+            },
+            data,
         });
 
         return count === 1;

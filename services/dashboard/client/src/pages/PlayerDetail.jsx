@@ -10,6 +10,7 @@ import { CopyButton, Modal, Select, useConfirm } from '../ui.jsx';
 import { dateTime, duration, money, number, percent, profileUrl, robux, shortDate, timeAgo } from '../format.js';
 import { PurchaseTable } from './Purchases.jsx';
 import { PlayerSearch } from './Players.jsx';
+import SavedData from './SavedData.jsx';
 
 const BAN_LENGTHS = [
     { label: '1 day', days: 1 },
@@ -422,10 +423,7 @@ function Stats({ stats }) {
                 {stats.easterEggs !== undefined && <Stat label="Easter eggs found" value={number(count(stats.easterEggs))} />}
                 {stats.dailies?.streak !== undefined && <Stat label="Daily streak" value={number(stats.dailies.streak)} sub={`best ${number(stats.dailies.best ?? 0)}`} />}
             </div>
-            <details className="raw">
-                <summary><Icon name="chevronDown" size={16} />Everything saved</summary>
-                <pre>{JSON.stringify(stats, null, 2)}</pre>
-            </details>
+            <p className="hint">Everything they have saved is under Saved data, below, where it can be changed.</p>
         </div>
     );
 }
@@ -519,6 +517,7 @@ export default function PlayerDetail() {
                     <Explosives data={shown} run={run} busy={busy} />
                     {shown.hasStats ? <Stats stats={shown.stats} /> : null}
                     <Cities data={shown} />
+                    {shown.hasStats ? <SavedData key={`data:${game.slug}:${userId}`}userId={userId} name={nameOf(shown.profile)} onChanged={reload} /> : null}
 
                     <div className="card">
                         <div className="card-title"><Icon name="receipt" />Purchases</div>

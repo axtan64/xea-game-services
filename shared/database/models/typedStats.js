@@ -25,6 +25,11 @@ function createPlayerStatsModel(prismaModelName, fields) {
     const delegate = () => getClient()[prismaModelName];
 
     return class {
+        // The model as prisma/schema.prisma names it, e.g. "MalPlayerStats" (lib/schemaColumns reads its columns)
+        static get schemaModel() {
+            return prismaModelName[0].toUpperCase() + prismaModelName.slice(1);
+        }
+
         static get(robloxId) {
             return delegate().findUnique({ where: { robloxId: BigInt(robloxId) } });
         }

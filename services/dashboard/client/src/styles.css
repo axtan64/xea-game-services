@@ -511,6 +511,22 @@ details.raw pre {
   font-family: var(--mono); font-size: 13px; line-height: 18px; max-height: 360px; overflow: auto; color: var(--text);
 }
 
+/* The saved-data editor: a record's tabs, its fields and the dialog that changes one */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tab {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 4px; font-size: 14px;
+  font-weight: 500; color: var(--interactive); white-space: nowrap;
+}
+.tab:hover { background: var(--bg-modifier-hover); color: var(--interactive-hover); }
+.tab.active { background: var(--bg-modifier-selected); color: var(--interactive-active); }
+.status-dot.inline { --dot: 8px; position: relative; right: auto; bottom: auto; flex-shrink: 0; }
+.data-table td.data-name { white-space: nowrap; }
+.data-table td.data-name .tag { margin-left: 6px; vertical-align: middle; }
+.data-table td.data-value { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.modal.wide { width: 760px; }
+textarea.input.code-input { font-family: var(--mono); font-size: 13px; line-height: 18px; min-height: 280px; white-space: pre; tab-size: 2; }
+.field-error { font-size: 14px; line-height: 18px; color: var(--red); }
+
 /* The player search, with its preview of who the words may mean */
 .search { position: relative; }
 .search-box {
