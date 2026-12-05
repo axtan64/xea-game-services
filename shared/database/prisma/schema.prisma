@@ -173,23 +173,32 @@ model MalPlayerStats {
     // Things the player has seen once, so they stop being pointed out: { [thingId]: true }
     seen          Json     @default("{}")
     ownedProducts Json     @default("{}")
-    coins         Float    @default(0)
+    // A BigNumber's "Layer;Exponent" text (the game's Services/Core/Numbers); "0;0" is zero. A number saved by a
+    // build sending plain numbers is kept as its text, which the game reads too
+    coins         String   @default("0;0")
     // The hangar's grid: each slot's rocket tier, 0 for an empty one. A new player starts with three rockets
     hangar        Json     @default("[1,1,1,0,0,0,0,0,0,0]")
     // { [upgradeId]: level }
     upgrades      Json     @default("{}")
     // Rockets built at the current Build level, which each make the next dearer
     buildCount    Int      @default(0)
-    // Kept through rebirths
-    stardust      Float    @default(0)
+    // Kept through rebirths; a BigNumber's text, as coins is
+    stardust      String   @default("0;0")
     rebirths      Int      @default(0)
     // The highest row reached since the last rebirth, and ever
     runAltitude   Float    @default(0)
     bestAltitude  Float    @default(0)
     // The highest tier of rocket ever owned
     bestRocket    Int      @default(1)
-    // Damage dealt to each boss's wall since the last rebirth: { [bossId]: damage }
+    // Damage dealt to each boss's wall: since the last rebirth to those still standing, and a beaten one's whole
+    // health, kept: { [bossId]: damage }
     bossDamage    Json     @default("{}")
+    // The bosses beaten, kept through rebirths; each chapter's last builds the next chapter's launch site:
+    // { [bossId]: true }
+    bossesBeaten  Json     @default("{}")
+    // A closer launch site picked on the journey map, { site, upTo }: it holds while upTo is still the furthest site
+    // the player can launch from; {} launches from the furthest
+    pickedSite    Json     @default("{}")
     // The Sky Index: { [entryId]: timesFound }, and { [entryId]: true } for each reward claimed
     skyIndex      Json     @default("{}")
     indexClaimed  Json     @default("{}")
@@ -198,8 +207,13 @@ model MalPlayerStats {
     // Unix seconds: when the free gift was last claimed, and when the coin potion runs out
     giftAt        Int      @default(0)
     potionUntil   Int      @default(0)
+    // Timed boosts held, by kind: { [kindId]: { left = seconds, since = server time it was last counted from, while
+    // running } }. The game sets each running again from now as the player arrives, so time away doesn't count
+    timedBoosts   Json     @default("{}")
     // Launches made, ever; the next launch's sky is seeded from it
     launches      Int      @default(0)
+    // The daily spin: { at = unix seconds of the last free spin taken }
+    dailySpin     Json     @default("{}")
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 
