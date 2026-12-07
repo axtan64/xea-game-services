@@ -374,6 +374,31 @@ model DashboardAccount {
     updatedAt DateTime  @updatedAt
 }
 
+// What a dashboard user wants to be told about the linked account: a browser notification the first time its Robux
+// (robuxAt) or pending Robux (pendingAt) reaches a target. The dashboard reads the account every minute
+// (server/lib/accountWatch.js); a target is cleared once reached, so each is told once. A row per person, owners
+// included, so it isn't DashboardUser's
+model DashboardAlert {
+    robloxId   BigInt   @id
+    robuxAt    Int?
+    pendingAt  Int?
+    // The last target reached: { kind, target, value, at, browsers }
+    lastNotice Json?
+    updatedAt  DateTime @updatedAt
+}
+
+// A browser a dashboard user let show notifications (the Web Push API): its push service's address and the keys its
+// messages are encrypted to. Forgotten once its push service says it is gone
+model DashboardPushSubscription {
+    endpoint  String   @id
+    robloxId  BigInt
+    p256dh    String
+    auth      String
+    createdAt DateTime @default(now())
+
+    @@index([robloxId])
+}
+
 // A "like" from one player to another in the mining game
 model MiningLike {
     id        String   @id @default(uuid())

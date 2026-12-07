@@ -16,6 +16,7 @@ app.use(cookieParser());
 const requireAuth = require('./middleware/requireAuth');
 const { requireArea, requireOwner } = require('./lib/access');
 const { purchasesRouter } = require('./api/purchases');
+const { startAccountWatch } = require('./lib/accountWatch');
 const { startCcuPolling } = require('./lib/ccu');
 const { BanError } = require('./lib/robloxBans');
 
@@ -55,4 +56,6 @@ app.listen(PORT, () => {
     console.log(`Dashboard running on port ${PORT}`);
     // Every game's players at once, for the overview's Highest CCU and CCU now
     startCcuPolling();
+    // The linked Roblox account's figures, and the targets people are waiting to be told of
+    startAccountWatch();
 });

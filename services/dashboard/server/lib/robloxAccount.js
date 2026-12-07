@@ -6,8 +6,9 @@
 const ECONOMY = 'https://economy.roblox.com';
 const USERS = 'https://users.roblox.com';
 const TIMEOUT_MS = 15 * 1000;
-// Roblox is asked again at most this often; the page says when it was read
-const FRESH_MS = 60 * 1000;
+// The page is served the minute's read (lib/accountWatch.js), and reads Roblox itself only when that is older than
+// this, as just after a session is linked
+const FRESH_MS = 90 * 1000;
 const TIME_FRAMES = ['Day', 'Week', 'Month', 'Year'];
 const MOST_SALES = 10;
 
@@ -93,20 +94,24 @@ async function fetchFigures(userId, session) {
 let cached = null;
 
 /**
- * The account's figures, read from Roblox at most once a minute.
+ * The account's figures: the last read if it is fresh enough, otherwise read from Roblox now.
  * @param {string} userId The account's Roblox user ID.
  * @param {string} session Its .ROBLOSECURITY value.
  * @param {string} key Names the linked session (its row's last change), so a newly linked one isn't served old figures.
+ * @param {{ refresh?: boolean }} [options] `refresh` reads Roblox whatever was read last, as the minute's read does.
  * @throws {SessionRefused} If Roblox doesn't take the session
  */
-async function getFigures(userId, session, key) {
-    if (cached && cached.key === key && Date.now() - cached.at < FRESH_MS) return cached.figures;
+async function getFigures(userId, session, key, { refresh = false } = {}) {
+    if (!refresh && cached && cached.key === key && Date.now() - cached.at < FRESH_MS) return cached.figures;
 
     const figures = await fetchFigures(userId, session);
     cached = { key, at: Date.now(), figures };
     return figures;
 }
 
+// The last figures read, however old, without asking Roblox; null if none have been since the account was linked
+const peek = () => cached?.figures ?? null;
+
 const forget = () => { cached = null; };
 
-module.exports = { SessionRefused, whoIs, getFigures, forget };
+module.exports = { SessionRefused, whoIs, getFigures, peek, forget };

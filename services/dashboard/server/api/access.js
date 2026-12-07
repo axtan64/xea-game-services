@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { DashboardUser, Game } = require('database');
+const { DashboardAlert, DashboardPushSubscription, DashboardUser, Game } = require('database');
 const { AREAS, OWNERS, isOwnerId } = require('../lib/access');
 const { audit } = require('../lib/audit');
 const { findUserIdByUsername, getProfiles, isUserId } = require('../lib/roblox');
@@ -102,6 +102,9 @@ accessRouter.delete('/:userId', async (req, res) => {
     const before = await DashboardUser.get(userId);
     if (!before || !(await DashboardUser.remove(userId)))
         return res.status(404).json({ error: 'They weren\'t let in' });
+
+    // Their Robux targets and the browsers they were told on go with them
+    await Promise.all([DashboardAlert.remove(userId), DashboardPushSubscription.removeUser(userId)]);
 
     audit(req, 'remove dashboard user', { userId, had: { rank: before.rank, games: before.games, areas: before.areas } });
     res.json({ ok: true });

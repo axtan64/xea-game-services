@@ -108,7 +108,9 @@ Until 2026-11-23 the gateway and the dashboard each had a Cloudflare quick tunne
 Since 2026-12-07 the dashboard (`www.xea-dev.com`) lets in more than its owner. Everyone signs in with Roblox
 (OAuth). The owners are named in `services/dashboard/server/lib/access.js`, and anyone else must be added on the
 dashboard's **People** page, which also picks the games and pages each person sees. Every API route checks this on
-each request. Its tables are `DashboardUser` and `DashboardAccount` (migration `20261207120000_add_dashboard_access`).
+each request. Its tables are `DashboardUser` and `DashboardAccount` (migration `20261207120000_add_dashboard_access`),
+and `DashboardAlert` and `DashboardPushSubscription` for the Account tab's notifications (migration
+`20261207180000_add_dashboard_alerts`).
 
 Roblox lets an OAuth app that hasn't been reviewed be used by **10 different accounts**. Everyone who presses "Sign
 in with Roblox" counts, even someone the dashboard then refuses. For more, submit the app for review on Creator
@@ -165,6 +167,27 @@ Then link the account:
 To end it, press Unlink. Then, in Roblox's Settings under Security, log out of all other sessions. Until you do that,
 Roblox still counts the session as signed in. If Roblox signs the session out, the tab says so and stops asking. Link
 a new session to fix it.
+
+### Notifications (Notify me)
+
+The dashboard reads the linked account every minute, as the Discord bot reads the group's funds, and the Account tab
+refreshes with it. **Notify me** on the tab takes a Robux amount for the balance, for pending Robux, or both. An empty
+box means no notification. The first read that finds the figure at or past an amount sends a browser notification
+and clears that amount, so each one is told once. An amount the figure has already reached is refused when saved.
+
+- Each person sets their own amounts. They are told on every browser where they saved one.
+- They come by Web Push, through the browser's own push service (Google's for Chrome, Mozilla's for Firefox,
+  Microsoft's for Edge, Apple's for Safari). No dashboard tab has to be open, but the browser must be running.
+  Messages are encrypted to the browser, so the push service can't read them.
+- The first save asks the browser for permission. Notify me's **Send a test** button checks a browser.
+- iPhones and iPads only show web notifications for a site added to the Home Screen as an app, which the dashboard
+  isn't set up for yet. Use a computer or an Android phone.
+- If Roblox signs the session out, everyone waiting on an amount is told once that their alerts are paused. They
+  resume when a new session is linked.
+
+Nothing needs setting up for this. The keys that sign the notifications (VAPID) are made on the first start and kept
+in the `Setting` table, the private key encrypted under `DASHBOARD_ENCRYPTION_KEY`. If that key changes, new keys are
+made, and everyone has to save their amounts again on each browser.
 
 ## Rotating a token
 

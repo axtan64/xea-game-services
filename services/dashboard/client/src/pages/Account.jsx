@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, useApi } from '../api.js';
 import { Badge, Callout, ErrorText, IconButton, Loading, Notice, Page, Person, SectionTitle, Stat } from '../components.jsx';
 import { dateTime, robux, timeAgo } from '../format.js';
 import { Icon } from '../icons.jsx';
-import { useConfirm } from '../ui.jsx';
+import { canPush, getSubscription, permission, subscribe } from '../push.js';
+import { Modal, useConfirm } from '../ui.jsx';
+
+// The server reads the account every minute (server/lib/accountWatch.js); the page follows it
+const REFRESH_MS = 60 * 1000;
 
 const FRAMES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
+
+// The figures a person can be told of reaching: [kind, its name, the box's label]
+const TARGETS = [['robux', 'Robux', 'Balance reaches'], ['pending', 'Pending', 'Pending reaches']];
 
 // Roblox's names for its totals (server/lib/robloxAccount.js passes on every one), in the order they're listed:
 // what came in, what went out, then the sums. A kind not named here is still listed, by its own name
@@ -185,12 +192,193 @@ function LinkForm({ linked, onDone }) {
     );
 }
 
-export default function Account() {
-    const { data, error, loading, reload } = useApi('/api/account');
-    const figures = data?.figures;
+// "75,000", "R$ 75000" or "75 000" as a number; an empty box as null; NaN if it isn't a whole number
+function readAmount(text) {
+    const digits = text.replace(/R\$|[\s,]/gi, '');
+    if (digits === '') return null;
+    return /^\d+$/.test(digits) ? Number(digits) : NaN;
+}
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+// The targets still waiting, as a sentence: "Pending reaches R$ 75,000 and Robux reaches R$ 10,000"
+function describeTargets(alerts) {
+    const waiting = TARGETS.filter(([kind]) => alerts?.[kind] != null).map(([kind, name]) => `${name} reaches ${robux(alerts[kind])}`);
+    return waiting.length ? waiting.join(' and ') : null;
+}
+
+// What this browser will do with the notifications, or why it can't show them
+function BrowserState({ here, browsers }) {
+    const others = here ? browsers - 1 : browsers;
+    const elsewhere = others > 0 ? ` You're also told on ${plural(others, 'other browser')}.` : '';
+
+    if (!canPush()) return <p className="hint">This browser can't show notifications from a website.{elsewhere}</p>;
+    if (permission() === 'denied')
+        return <p className="hint">Notifications are blocked for this site in this browser. Allow them in the site's settings (the icon left of the address), then save.{elsewhere}</p>;
+    if (here) return <p className="hint">This browser shows them, while it is running, even with no dashboard page open.{elsewhere}</p>;
+    return <p className="hint">Saving a target asks this browser to show the dashboard's notifications.{elsewhere}</p>;
+}
+
+// The panel "Notify me" opens: the caller's own targets for the account's Robux and pending Robux
+function NotifyPanel({ data, onClose, onSaved }) {
+    const [values, setValues] = useState(() => Object.fromEntries(TARGETS.map(([kind]) => [kind, data.alerts[kind]?.toLocaleString('en-US') ?? ''])));
+    const [here, setHere] = useState(false);
+    const [browsers, setBrowsers] = useState(data.push.browsers);
+    const [status, setStatus] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const figures = data.figures;
+    const last = data.alerts.last;
+
+    // Tells the server this browser's subscription again, so it is known here even if the server forgot it
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const subscription = await getSubscription(data.push.publicKey);
+            if (!subscription || cancelled) return;
+            const result = await api('/api/account/push', { method: 'POST', body: subscription.toJSON() });
+            if (cancelled) return;
+            setHere(true);
+            setBrowsers(result.browsers);
+        })().catch(() => {});
+        return () => { cancelled = true; };
+    }, [data.push.publicKey]);
+
+    async function save(e) {
+        e.preventDefault();
+
+        const targets = {};
+        for (const [kind, name] of TARGETS) {
+            const amount = readAmount(values[kind]);
+            if (Number.isNaN(amount) || amount === 0) return setStatus({ ok: false, message: `${name}: enter a whole number of Robux, or leave it empty.` });
+
+            const now = figures?.[kind];
+            if (amount !== null && amount !== data.alerts[kind] && now != null && now >= amount)
+                return setStatus({ ok: false, message: `${name} is already ${robux(now)}, past ${robux(amount)}. Pick a higher amount.` });
+            targets[kind] = amount;
+        }
+
+        setBusy(true);
+        setStatus(null);
+        try {
+            // Asked first, while the click still counts: some browsers only ask for permission during one. A browser
+            // that can't show them is no matter while the person has others that can
+            let elsewhere = null;
+            if (targets.robux !== null || targets.pending !== null) {
+                try {
+                    const subscription = await subscribe(data.push.publicKey);
+                    const result = await api('/api/account/push', { method: 'POST', body: subscription.toJSON() });
+                    setHere(true);
+                    setBrowsers(result.browsers);
+                } catch (err) {
+                    if (here || browsers === 0) throw err;
+                    const others = browsers === 1 ? 'other browser' : `${browsers} other browsers`;
+                    elsewhere = `Saved. You're told on your ${others}, but not this one: ${err.message}`;
+                }
+            }
+            await api('/api/account/alerts', { method: 'PUT', body: targets });
+            onSaved();
+            if (elsewhere) setStatus({ ok: true, message: elsewhere });
+            else onClose();
+        } catch (err) {
+            setStatus({ ok: false, message: err.message });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function test() {
+        setBusy(true);
+        setStatus(null);
+        try {
+            const result = await api('/api/account/push/test', { method: 'POST' });
+            setStatus(result.browsers
+                ? { ok: true, message: `Sent to ${plural(result.browsers, 'browser')}. It shows in a few seconds.` }
+                : { ok: false, message: 'No browser took it. Save a target here to let this browser show them.' });
+        } catch (err) {
+            setStatus({ ok: false, message: err.message });
+        } finally {
+            setBusy(false);
+        }
+    }
 
     return (
-        <Page title="Account" icon="wallet" topic="Your Roblox account" actions={<IconButton icon="refresh" tip="Refresh" onClick={reload} />}>
+        <Modal
+            title="Notify me"
+            onClose={onClose}
+            footer={(
+                <>
+                    {browsers > 0 ? <button type="button" className="button" disabled={busy} onClick={test}>Send a test</button> : null}
+                    <span className="grow" />
+                    <button type="button" className="button link" disabled={busy} onClick={onClose}>Cancel</button>
+                    <button type="submit" form="notify-form" className="button brand" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+                </>
+            )}
+        >
+            <p className="hint">
+                Get a browser notification the first time the account reaches an amount. Leave a box empty not to be told.
+                Each target is told once, then cleared.
+            </p>
+            <form id="notify-form" onSubmit={save}>
+                {TARGETS.map(([kind, , label]) => {
+                    const amount = readAmount(values[kind]);
+                    return (
+                        <label className="field" key={kind}>
+                            <span className="field-label">{label}</span>
+                            <input
+                                className="input"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                placeholder="Not set"
+                                value={values[kind]}
+                                onChange={(e) => setValues((previous) => ({ ...previous, [kind]: e.target.value }))}
+                            />
+                            <span className="hint">
+                                {figures?.[kind] != null ? `Now ${robux(figures[kind])}` : 'Not read yet'}
+                                {amount > 0 ? ` · tells you at ${robux(amount)}` : ''}
+                            </span>
+                        </label>
+                    );
+                })}
+            </form>
+            <BrowserState here={here} browsers={browsers} />
+            <p className="hint">The account is read every minute, so a notification comes within about a minute of it.</p>
+            {last ? (
+                <div className="modal-facts">
+                    Last told: {TARGETS.find(([kind]) => kind === last.kind)?.[1] ?? last.kind} reached {robux(last.target)}
+                    {' '}(it was {robux(last.value)}), <span data-tip={dateTime(last.at)}>{timeAgo(last.at)}</span>
+                    {last.browsers === 0 ? '. No browser took it.' : '.'}
+                </div>
+            ) : null}
+            <Notice status={status} />
+        </Modal>
+    );
+}
+
+export default function Account() {
+    const { data, error, loading, reload } = useApi('/api/account');
+    const [isNotifying, setNotifying] = useState(false);
+    const figures = data?.figures;
+    const waiting = describeTargets(data?.alerts);
+
+    useEffect(() => {
+        const timer = setInterval(reload, REFRESH_MS);
+        return () => clearInterval(timer);
+    }, [reload]);
+
+    const actions = (
+        <>
+            {data?.linked ? (
+                <button type="button" className="button small brand" onClick={() => setNotifying(true)}>
+                    <Icon name="bell" size={16} />Notify me
+                </button>
+            ) : null}
+            <IconButton icon="refresh" tip="Refresh" onClick={reload} />
+        </>
+    );
+
+    return (
+        <Page title="Account" icon="wallet" topic="Your Roblox account" actions={actions}>
+            {isNotifying && data ? <NotifyPanel data={data} onClose={() => setNotifying(false)} onSaved={reload} /> : null}
             <ErrorText error={error} />
             {loading && !data ? <Loading /> : null}
 
@@ -225,6 +413,9 @@ export default function Account() {
                                 <Stat label="In, last 30 days" value={robux(figures.totals.month?.incomingRobuxTotal)} />
                                 <Stat label="Out, last 30 days" value={robux(figures.totals.month?.outgoingRobuxTotal)} />
                             </div>
+                            {waiting ? (
+                                <p className="hint"><Icon name="bell" size={14} /> You'll be told when {waiting}.</p>
+                            ) : null}
 
                             <SectionTitle>Totals</SectionTitle>
                             <div className="card"><Totals totals={figures.totals} /></div>
@@ -234,8 +425,9 @@ export default function Account() {
                                 {figures.sales ? <Sales sales={figures.sales} /> : <p className="muted">Roblox didn't send them ({figures.salesError}).</p>}
                             </div>
                             <p className="hint">
-                                Read from Roblox {timeAgo(figures.readAt)}, and again at most once a minute. These are the
-                                account's own; a group's funds (where game revenue goes for a group's games) are the bot's /funds.
+                                Read from Roblox {timeAgo(figures.readAt)}. The server reads it every minute, and this page
+                                follows. These are the account's own; a group's funds (where game revenue goes for a group's
+                                games) are the bot's /funds.
                             </p>
                         </>
                     ) : null}

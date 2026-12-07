@@ -379,6 +379,7 @@ textarea.input { height: auto; min-height: 96px; padding: 11px 12px; resize: ver
 .modal-close:hover { color: var(--interactive-hover); }
 .modal-body { padding: 0 16px 20px; overflow-y: auto; font-size: 16px; line-height: 20px; color: var(--text); }
 .modal-body .hint { font-size: 14px; }
+.field > .hint { display: block; margin-top: 6px; }
 .modal-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 16px; background: var(--bg-secondary); flex-shrink: 0; }
 .modal-facts { padding: 10px 12px; border-radius: 4px; background: var(--bg-secondary); font-size: 14px; line-height: 20px; }
 @keyframes fade-in { from { opacity: 0; } }
