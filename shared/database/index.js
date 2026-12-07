@@ -17,6 +17,8 @@ const Donation = require('./models/Donation');
 const MiningLike = require('./models/MiningLike');
 const CutcLike = require('./models/CutcLike');
 const Setting = require('./models/Setting');
+const DashboardUser = require('./models/DashboardUser');
+const DashboardAccount = require('./models/DashboardAccount');
 
 // Maps slugs (identifiers) to their model and fields. `bigFields` are text columns holding a BigNumber's
 // "Layer;Exponent", which the dashboard's saved-data editor takes in that form
@@ -55,6 +57,8 @@ module.exports = {
     MiningLike,
     CutcLike,
     Setting,
+    DashboardUser,
+    DashboardAccount,
     STATS_MODELS_BY_SLUG,
     LIKE_MODELS_BY_SLUG,
     UnknownStatFieldError,

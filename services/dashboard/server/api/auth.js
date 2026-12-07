@@ -2,13 +2,13 @@ const { Router } = require('express');
 const crypto = require('crypto');
 const { generatePkcePair, buildAuthorizeUrl, exchangeCodeForToken, fetchUserInfo } = require('../lib/robloxOAuth');
 const { COOKIE_NAME, MAX_AGE_MS, createSessionCookieValue, verify } = require('../lib/session');
-const { isAdmin, getAdminRank } = require('../lib/admins');
+const { describeAccess, getAccess } = require('../lib/access');
 const { getRobloxProfile } = require('../lib/robloxProfile');
 
 const authRouter = Router();
 
 // In-flight OAuth attempts (state -> {verifier, expiresAt}). In-memory is fine here - this is a
-// single-admin, low-traffic dashboard, and entries are short-lived and self-expiring.
+// low-traffic dashboard with one server, and entries are short-lived and self-expiring.
 const pending = new Map();
 const PENDING_TTL_MS = 10 * 60 * 1000;
 
@@ -56,8 +56,9 @@ authRouter.get('/callback', async (req, res) => {
 
         const userInfo = await fetchUserInfo(token.access_token);
 
-        if (!isAdmin(userInfo.sub))
-            return res.status(403).send('This Roblox account is not permitted to access this dashboard.');
+        // Only the owners and the people they let in on the People page (lib/access)
+        if (!(await getAccess(userInfo.sub)))
+            return res.status(403).send('This Roblox account is not permitted to access this dashboard. Ask its owner to add you.');
 
         // Don't trust the OIDC profile claims (picture/name/preferred_username can come back null) -
         // resolve the display profile via Roblox's public Users/Thumbnails APIs instead.
@@ -68,7 +69,6 @@ authRouter.get('/callback', async (req, res) => {
             name: robloxProfile.name ?? userInfo.name ?? userInfo.preferred_username,
             username: robloxProfile.username ?? userInfo.preferred_username,
             picture: robloxProfile.picture,
-            rank: getAdminRank(userInfo.sub),
         };
 
         const cookieValue = createSessionCookieValue(profile, process.env.DASHBOARD_SESSION_SECRET);
@@ -91,16 +91,21 @@ authRouter.post('/logout', (req, res) => {
     res.json({ ok: true });
 });
 
-authRouter.get('/me', (req, res) => {
+// Who is signed in and what they may see, read afresh: someone whose access was taken away is told so, rather than
+// shown pages that would all refuse them
+authRouter.get('/me', async (req, res) => {
     const session = verify(req.cookies?.[COOKIE_NAME], process.env.DASHBOARD_SESSION_SECRET);
+    const access = session ? await getAccess(session.userId) : null;
+
+    if (!access) return res.json({ authenticated: false, refused: Boolean(session) });
 
     res.json({
-        authenticated: Boolean(session),
-        userId: session?.userId ?? null,
-        name: session?.name ?? null,
-        username: session?.username ?? null,
-        picture: session?.picture ?? null,
-        rank: session?.rank ?? null,
+        authenticated: true,
+        userId: session.userId,
+        name: session.name ?? null,
+        username: session.username ?? null,
+        picture: session.picture ?? null,
+        ...describeAccess(access),
     });
 });
 

@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { Game } = require('database');
 const { audit } = require('../lib/audit');
+const { requireOwner, visibleGames } = require('../lib/access');
 const { describeGame, loadGame } = require('../lib/games');
 
 const gamesRouter = Router();
@@ -8,14 +9,16 @@ const gamesRouter = Router();
 // Open Cloud keys are long; anything past this isn't one
 const MAX_KEY_LENGTH = 4000;
 
+// The games the signed-in person may see, which are all the dashboard shows them
 gamesRouter.get('/', async (req, res) => {
-    const games = await Game.findAll();
+    const games = visibleGames(req.access, await Game.findAll());
     res.json(games.map(describeGame).sort((a, b) => a.name.localeCompare(b.name)));
 });
 
 // Sets the universe ID and Open Cloud key a game's cross-server messages (announcements, gifts, account changes)
-// are published with. A missing or empty apiKey keeps the stored one, so changing the universe needs no key pasted
-gamesRouter.put('/:slug/roblox', loadGame, async (req, res) => {
+// are published with. A missing or empty apiKey keeps the stored one, so changing the universe needs no key pasted.
+// The owner's alone, as the Games page is
+gamesRouter.put('/:slug/roblox', requireOwner, loadGame, async (req, res) => {
     const { universeId, apiKey } = req.body ?? {};
 
     if (universeId !== null && !/^\d{1,19}$/.test(String(universeId ?? '')))
@@ -32,7 +35,7 @@ gamesRouter.put('/:slug/roblox', loadGame, async (req, res) => {
     res.json(describeGame(game));
 });
 
-gamesRouter.delete('/:slug/roblox/key', loadGame, async (req, res) => {
+gamesRouter.delete('/:slug/roblox/key', requireOwner, loadGame, async (req, res) => {
     const game = await Game.update(req.game.slug, { robloxOpenCloudApiKey: null });
     audit(req, 'clear open cloud key', { game: game.slug });
     res.json(describeGame(game));

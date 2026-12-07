@@ -3,12 +3,16 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, IconButton, ShellContext } from './components.jsx';
 import { acronym, useGame } from './games.jsx';
 import { Icon } from './icons.jsx';
+import { canSeeArea } from './me.jsx';
 
-// Laid out as Discord is: a rail of games down the left and their pages in a drawer next to it
+// Laid out as Discord is: a rail of games down the left and their pages in a drawer next to it. `when` says who sees
+// a page, as the server's lib/access.js lets them
 const HOME_PAGES = [
     { to: '/', label: 'Overview', icon: 'overview' },
-    { to: '/games', label: 'Games', icon: 'gamepad' },
-    { to: '/settings', label: 'Settings', icon: 'sliders' },
+    { to: '/account', label: 'Account', icon: 'wallet', when: (me) => canSeeArea(me, 'account') },
+    { to: '/games', label: 'Games', icon: 'gamepad', when: (me) => me.isOwner },
+    { to: '/people', label: 'People', icon: 'lock', when: (me) => me.isOwner },
+    { to: '/settings', label: 'Settings', icon: 'sliders', when: (me) => me.isOwner },
 ];
 const GAME_SECTIONS = [
     {
@@ -127,7 +131,7 @@ export default function Shell({ profile, children }) {
                             )) : (
                                 <>
                                     <div className="nav-section">
-                                        {HOME_PAGES.map((page) => <NavItem key={page.to} page={page} pathname={location.pathname} />)}
+                                        {HOME_PAGES.filter((page) => !page.when || page.when(profile)).map((page) => <NavItem key={page.to} page={page} pathname={location.pathname} />)}
                                     </div>
                                     {games.length > 0 && (
                                         <div className="nav-section">

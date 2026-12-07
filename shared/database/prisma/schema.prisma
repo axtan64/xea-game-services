@@ -191,6 +191,12 @@ model MalPlayerStats {
     stellarifies    Int      @default(0)
     starChart       Json     @default("{}")
     stellarAltitude Float    @default(0)
+    // Supernova, the reset above Stellarify: how many, kept for good, each opening a milestone; the highest row
+    // reached since the last Supernova, which the next needs to be far enough; and the Stardust the last Stellarify
+    // paid, a BigNumber's text, which Auto Stellarify waits to beat
+    supernovas        Int      @default(0)
+    supernovaAltitude Float    @default(0)
+    stellarGain       String   @default("0;0")
     // The highest row reached since the last rebirth, and ever
     runAltitude   Float    @default(0)
     bestAltitude  Float    @default(0)
@@ -334,6 +340,38 @@ model Setting {
     key       String   @id
     value     String
     updatedAt DateTime @updatedAt
+}
+
+// Someone the owner has let into the admin dashboard (services/dashboard), by their Roblox account, and what they
+// may see there. The owner isn't a row: the dashboard's server/lib/access.js names them in code, so nobody can lock
+// them out from the dashboard. Taking a row away locks that person out at once
+model DashboardUser {
+    robloxId  BigInt   @id
+    // Shown beside their name, such as "Moderator"
+    rank      String?
+    // The slugs of the games whose pages, routes and data they may see
+    games     String[] @default([])
+    // The pages that aren't a game's that they may see: "account" is the Account tab
+    areas     String[] @default([])
+    // The owner who let them in
+    addedBy   BigInt
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+// The Roblox account the dashboard's Account tab reads (its Robux, pending Robux and sales), linked by the owner with
+// a .ROBLOSECURITY session they signed in to themselves. The session is kept only encrypted (AES-256-GCM under the
+// dashboard's DASHBOARD_ENCRYPTION_KEY), and is never logged or sent to a browser. One row at most
+model DashboardAccount {
+    robloxId  BigInt    @id
+    // "v1.<iv>.<tag>.<ciphertext>", each base64url
+    session   String
+    // The owner who linked it
+    linkedBy  BigInt
+    // When Roblox last refused the session (signed out, or expired), until a new one is linked
+    refusedAt DateTime?
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
 }
 
 // A "like" from one player to another in the mining game

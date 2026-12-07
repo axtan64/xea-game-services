@@ -11,9 +11,12 @@ import Purchases from './pages/Purchases.jsx';
 import Servers from './pages/Servers.jsx';
 import Games from './pages/Games.jsx';
 import Settings from './pages/Settings.jsx';
+import People from './pages/People.jsx';
+import Account from './pages/Account.jsx';
 import Shell from './Shell.jsx';
 import { Dots } from './components.jsx';
 import { GameProvider } from './games.jsx';
+import { MeContext, canSeeArea } from './me.jsx';
 import { ConfirmProvider, TooltipLayer } from './ui.jsx';
 
 export default function App() {
@@ -39,7 +42,7 @@ export default function App() {
         return (
             <>
                 <Routes>
-                    <Route path="*" element={<Login />} />
+                    <Route path="*" element={<Login refused={Boolean(me.refused)} />} />
                 </Routes>
                 <TooltipLayer />
             </>
@@ -47,25 +50,29 @@ export default function App() {
     }
 
     return (
-        <GameProvider>
-            <ConfirmProvider>
-                <Shell profile={me}>
-                    <Routes>
-                        <Route path="/" element={<Home />} />
-                        <Route path="/announce" element={<Announce profile={me} />} />
-                        <Route path="/players" element={<Players />} />
-                        <Route path="/players/:userId" element={<PlayerDetail />} />
-                        <Route path="/moderation" element={<Moderation />} />
-                        <Route path="/cities" element={<Cities />} />
-                        <Route path="/servers" element={<Servers />} />
-                        <Route path="/purchases" element={<Purchases />} />
-                        <Route path="/games" element={<Games />} />
-                        <Route path="/settings" element={<Settings />} />
-                        <Route path="*" element={<Navigate to="/" replace />} />
-                    </Routes>
-                </Shell>
-                <TooltipLayer />
-            </ConfirmProvider>
-        </GameProvider>
+        <MeContext.Provider value={me}>
+            <GameProvider>
+                <ConfirmProvider>
+                    <Shell profile={me}>
+                        <Routes>
+                            <Route path="/" element={<Home />} />
+                            <Route path="/announce" element={<Announce profile={me} />} />
+                            <Route path="/players" element={<Players />} />
+                            <Route path="/players/:userId" element={<PlayerDetail />} />
+                            <Route path="/moderation" element={<Moderation />} />
+                            <Route path="/cities" element={<Cities />} />
+                            <Route path="/servers" element={<Servers />} />
+                            <Route path="/purchases" element={<Purchases />} />
+                            {me.isOwner ? <Route path="/games" element={<Games />} /> : null}
+                            {me.isOwner ? <Route path="/settings" element={<Settings />} /> : null}
+                            {me.isOwner ? <Route path="/people" element={<People />} /> : null}
+                            {canSeeArea(me, 'account') ? <Route path="/account" element={<Account />} /> : null}
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </Shell>
+                    <TooltipLayer />
+                </ConfirmProvider>
+            </GameProvider>
+        </MeContext.Provider>
     );
 }

@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const { Setting } = require('database');
+const { requireOwner } = require('../lib/access');
 const requireAuth = require('../middleware/requireAuth');
 
 const settingsRouter = Router();
@@ -13,7 +14,8 @@ function mask(value) {
     return `${value.slice(0, 4)}••••••••${value.slice(-4)}`;
 }
 
-settingsRouter.get('/', requireAuth, async (req, res) => {
+// The owner's alone: the bot cookie reads the group's funds
+settingsRouter.get('/', requireAuth, requireOwner, async (req, res) => {
     const settings = {};
 
     for (const key of ALLOWED_KEYS) {
@@ -24,7 +26,7 @@ settingsRouter.get('/', requireAuth, async (req, res) => {
     res.json(settings);
 });
 
-settingsRouter.put('/:key', requireAuth, async (req, res) => {
+settingsRouter.put('/:key', requireAuth, requireOwner, async (req, res) => {
     const { key } = req.params;
     const { value } = req.body ?? {};
 

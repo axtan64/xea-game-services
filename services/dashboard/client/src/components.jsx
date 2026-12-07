@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { useGame } from './games.jsx';
 import { Icon } from './icons.jsx';
+import { useMe } from './me.jsx';
 
 // What the shell lends its pages: opening the navigation drawer on a narrow screen
 export const ShellContext = createContext({ openNav: () => {} });
@@ -133,12 +134,15 @@ export function GameTopic() {
 // Says so when the picked game can't publish to its live servers, which announcements, gifts and live bans need
 export function MessagingWarning() {
     const { game } = useGame();
+    const me = useMe();
     if (!game || game.messagingReady) return null;
 
     return (
         <Callout tone="warn">
             {game.name} can't reach its live servers yet: announcements, live kicks and bans, and gifts given here
-            wait for players to rejoin, or fail. <Link to="/games">Set its universe ID and Open Cloud key</Link>.
+            wait for players to rejoin, or fail. {me?.isOwner
+                ? <><Link to="/games">Set its universe ID and Open Cloud key</Link>.</>
+                : 'The owner sets its universe ID and Open Cloud key on Games.'}
         </Callout>
     );
 }

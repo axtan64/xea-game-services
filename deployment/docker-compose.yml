@@ -117,6 +117,8 @@ services:
       - ROBLOX_OAUTH_CLIENT_SECRET=${ROBLOX_OAUTH_CLIENT_SECRET}
       - ROBLOX_OAUTH_REDIRECT_URI=${ROBLOX_OAUTH_REDIRECT_URI}
       - DASHBOARD_SESSION_SECRET=${DASHBOARD_SESSION_SECRET}
+      # Encrypts the Account tab's Roblox session at rest (server/lib/secrets.js); without it no account can be linked
+      - DASHBOARD_ENCRYPTION_KEY=${DASHBOARD_ENCRYPTION_KEY}
       # Announcements, gifts and account changes go out through it, with the game's Open Cloud key from its Game row
       - COMMUNICATION_SERVICE_URL=http://communication:3000
       # New player peaks go to Discord's milestones channel through the bot (server/lib/ccu.js)

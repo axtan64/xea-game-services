@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApi } from '../api.js';
 import { Badge, ErrorText, IconButton, Loading, Page, Person, Stat } from '../components.jsx';
 import { useGame } from '../games.jsx';
+import { useMe } from '../me.jsx';
 import { dateTime, number, robux, timeAgo } from '../format.js';
 
 // The purchase log. With `onDelete`, each row has a delete button that hands its purchase to it
@@ -51,6 +52,9 @@ export function PurchaseTable({ purchases, showGame = false, onDelete, busy = fa
 
 export default function Purchases() {
     const { game } = useGame();
+    const me = useMe();
+    // Every game the signed-in person may see, which the server decides
+    const everyLabel = me?.isOwner ? 'Every game' : 'All your games';
     const [allGames, setAllGames] = useState(false);
     const path = allGames ? '/api/purchases?take=200' : game ? `/api/purchases?game=${game.slug}&take=200` : null;
     const { data, error, loading, reload } = useApi(path);
@@ -59,18 +63,18 @@ export default function Purchases() {
         <Page
             title="Purchases"
             icon="receipt"
-            topic={allGames ? 'Every game' : game?.name}
+            topic={allGames ? everyLabel : game?.name}
             actions={(
                 <>
                     <label className="switch">
                         <input type="checkbox" checked={allGames} onChange={(e) => setAllGames(e.target.checked)} />
-                        Every game
+                        {everyLabel}
                     </label>
                     <IconButton icon="refresh" tip="Refresh" onClick={reload} />
                 </>
             )}
         >
-            <p className="lead">{allGames ? 'Every game' : game?.name}: the newest 200, and what buyers paid before Roblox's cut.</p>
+            <p className="lead">{allGames ? everyLabel : game?.name}: the newest 200, and what buyers paid before Roblox's cut.</p>
             <ErrorText error={error} />
             {loading && !data ? <Loading /> : null}
 

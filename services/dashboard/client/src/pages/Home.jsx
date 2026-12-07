@@ -4,6 +4,7 @@ import { useApi } from '../api.js';
 import { Callout, ErrorText, Loading, Page, SectionTitle, Stat } from '../components.jsx';
 import { dateTime, number, robux, timeAgo } from '../format.js';
 import { acronym, useGame } from '../games.jsx';
+import { useMe } from '../me.jsx';
 import { PurchaseTable } from './Purchases.jsx';
 
 // The server reads each game's players once a minute (server/lib/ccu.js), so the page asks again as often
@@ -49,6 +50,7 @@ function Concurrency({ games }) {
 export default function Home() {
     const { data, error, loading, reload } = useApi('/api/overview');
     const { choose } = useGame();
+    const me = useMe();
 
     useEffect(() => {
         const timer = setInterval(reload, REFRESH_MS);
@@ -56,7 +58,7 @@ export default function Home() {
     }, [reload]);
 
     return (
-        <Page title="Overview" icon="overview" topic="Every game">
+        <Page title="Overview" icon="overview" topic={me?.isOwner ? 'Every game' : 'Your games'}>
             <ErrorText error={error} />
             {loading && !data ? <Loading /> : null}
 
@@ -65,20 +67,24 @@ export default function Home() {
                     {data.games.filter((game) => !game.messagingReady).map((game) => (
                         <Callout tone="warn" key={game.slug}>
                             {game.name} has no universe ID or Open Cloud key, so it can't send global announcements,
-                            gifts or live bans. <Link to="/games">Set them on Games</Link>.
+                            gifts or live bans. {me?.isOwner ? <Link to="/games">Set them on Games</Link> : 'The owner sets them on Games'}.
                         </Callout>
                     ))}
 
                     <Concurrency games={data.games} />
 
-                    <SectionTitle>Clean Up The City</SectionTitle>
-                    <div className="stats">
-                        <Stat label="Players ever" value={number(data.cutc.players)} />
-                        <Stat label="Cities being played" value={number(data.cutc.liveCities)} sub={<Link to="/cities" onClick={() => choose(CITIES_SLUG)}>See them</Link>} />
-                        <Stat label="Players in cities" value={number(data.cutc.playersInCities)} />
-                    </div>
+                    {data.cutc ? (
+                        <>
+                            <SectionTitle>Clean Up The City</SectionTitle>
+                            <div className="stats">
+                                <Stat label="Players ever" value={number(data.cutc.players)} />
+                                <Stat label="Cities being played" value={number(data.cutc.liveCities)} sub={<Link to="/cities" onClick={() => choose(CITIES_SLUG)}>See them</Link>} />
+                                <Stat label="Players in cities" value={number(data.cutc.playersInCities)} />
+                            </div>
+                        </>
+                    ) : null}
 
-                    <SectionTitle>Sales, every game</SectionTitle>
+                    <SectionTitle>{me?.isOwner ? 'Sales, every game' : 'Sales, your games'}</SectionTitle>
                     <div className="stats">
                         <Stat label="Last 24 hours" value={robux(data.totals.day.robux)} sub={`${number(data.totals.day.count)} sales`} />
                         <Stat label="Last 7 days" value={robux(data.totals.week.robux)} sub={`${number(data.totals.week.count)} sales`} />

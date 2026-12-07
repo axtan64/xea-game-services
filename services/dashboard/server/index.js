@@ -14,6 +14,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 const requireAuth = require('./middleware/requireAuth');
+const { requireArea, requireOwner } = require('./lib/access');
 const { purchasesRouter } = require('./api/purchases');
 const { startCcuPolling } = require('./lib/ccu');
 const { BanError } = require('./lib/robloxBans');
@@ -23,6 +24,10 @@ app.use('/api/settings', require('./api/settings'));
 app.use('/api/overview', requireAuth, require('./api/overview'));
 app.use('/api/games', requireAuth, require('./api/games'));
 app.use('/api/purchases', requireAuth, purchasesRouter);
+// Who may sign in and what each may see: the owner's alone
+app.use('/api/access', requireAuth, requireOwner, require('./api/access'));
+// The linked Roblox account's Robux and sales, for those let see the Account tab
+app.use('/api/account', requireAuth, requireArea('account'), require('./api/account'));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 // Anything else under /api is a wrong address, not a page of the SPA

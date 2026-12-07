@@ -249,6 +249,7 @@ strong { font-weight: 600; color: var(--header); }
 
 .lead { font-size: 14px; line-height: 20px; color: var(--header-secondary); max-width: 780px; }
 .hint { font-size: 14px; line-height: 18px; color: var(--muted); }
+ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .section-title { font-size: 12px; line-height: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: var(--header-secondary); }
 
 .card { background: var(--bg-secondary); border-radius: 8px; padding: 16px; }

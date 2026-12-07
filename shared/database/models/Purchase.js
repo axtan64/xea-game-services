@@ -1,5 +1,11 @@
 const { getClient } = require('../client');
 
+// A where clause for one game's id, or a list of them (an empty list matches none); nothing for every game
+const forGames = (gameId) => {
+    if (Array.isArray(gameId)) return { gameId: { in: gameId } };
+    return gameId ? { gameId } : {};
+};
+
 class Purchase {
     static get(id) {
         return getClient().purchase.findUnique({ where: { id } });
@@ -60,14 +66,14 @@ class Purchase {
         });
     }
 
-    // The newest purchases, with who bought them, for whom and in which game: for the dashboard's log. `robloxId`
-    // narrows them to those that user made or was given
+    // The newest purchases, with who bought them, for whom and in which game: for the dashboard's log. `gameId` is one
+    // game's id or a list of them, every game if left out. `robloxId` narrows them to those that user made or was given
     static recent({ gameId, robloxId, take = 50 } = {}) {
         const who = robloxId != null ? { robloxId: BigInt(robloxId) } : null;
 
         return getClient().purchase.findMany({
             where: {
-                ...(gameId && { gameId }),
+                ...forGames(gameId),
                 ...(who && { OR: [{ user: who }, { recipient: who }] }),
             },
             include: {
@@ -80,10 +86,11 @@ class Purchase {
         });
     }
 
-    // How many sales there were since `since`, and the Robux they took. Grants (no price) aren't sales
+    // How many sales there were since `since`, and the Robux they took, in one game, a list of them or every game (no
+    // `gameId`). Grants (no price) aren't sales
     static async totalSince(since, gameId) {
         const result = await getClient().purchase.aggregate({
-            where: { purchasedAt: { gte: since }, priceRobux: { gt: 0 }, ...(gameId && { gameId }) },
+            where: { purchasedAt: { gte: since }, priceRobux: { gt: 0 }, ...forGames(gameId) },
             _count: { _all: true },
             _sum: { priceRobux: true },
         });

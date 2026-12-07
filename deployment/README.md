@@ -103,6 +103,69 @@ sshd takes keys only (`/etc/ssh/sshd_config.d/10-keys-only.conf`), because `ssh.
 
 Until 2026-11-23 the gateway and the dashboard each had a Cloudflare quick tunnel instead, whose random `*.trycloudflare.com` URL changed on every restart and was posted to Discord by cron jobs.
 
+## Dashboard access and the Account tab
+
+Since 2026-12-07 the dashboard (`www.xea-dev.com`) lets in more than its owner. Everyone signs in with Roblox
+(OAuth). The owners are named in `services/dashboard/server/lib/access.js`, and anyone else must be added on the
+dashboard's **People** page, which also picks the games and pages each person sees. Every API route checks this on
+each request. Its tables are `DashboardUser` and `DashboardAccount` (migration `20261207120000_add_dashboard_access`).
+
+Roblox lets an OAuth app that hasn't been reviewed be used by **10 different accounts**. Everyone who presses "Sign
+in with Roblox" counts, even someone the dashboard then refuses. For more, submit the app for review on Creator
+Hub's OAuth 2.0 Apps page.
+
+### First deploy
+
+1. On the Pi, add the encryption key to `deployment/.env`. `git reset --hard` leaves `.env` alone, since git
+   ignores it:
+
+   ```bash
+   cd ~/Desktop/xea-game-services/deployment
+   echo "DASHBOARD_ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
+   ```
+
+2. Push to `main`. The workflow builds the images, applies the migration and restarts the containers.
+3. Sign in as the owner. Open **People**, add each person by username, tick their games and pages, and save.
+
+Without the key, everything works except linking an account on the Account tab. If the key is lost or changed, the
+stored session can't be read, and the account has to be linked again.
+
+### Linking the Roblox account (the Account tab)
+
+Roblox gives an account's balance, pending Robux and transactions only to that account's own signed-in session (the
+`.ROBLOSECURITY` cookie). Open Cloud keys and OAuth scopes can't read them. Roblox also signs a session out when it
+is used from far from where it was signed in, and the dashboard uses it from the Pi. So sign in through the Pi's
+own connection:
+
+- **At home:** the Pi shares your internet connection, so use any browser.
+- **Away:** no VPN is needed. SSH through the tunnel opens a SOCKS proxy that leaves from the Pi:
+
+  ```bash
+  ssh -D 1080 -N pi
+  ```
+
+  While that runs, start a browser that uses the proxy. Chrome on Windows:
+
+  ```powershell
+  & "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="$env:TEMP\pi-browser" --proxy-server="socks5://127.0.0.1:1080"
+  ```
+
+  Or, in Firefox: Settings, Network Settings, Manual proxy, SOCKS v5 host `127.0.0.1` port `1080`, with "Proxy DNS
+  when using SOCKS v5" ticked.
+
+Then link the account:
+
+1. In a private window, sign in to roblox.com yourself, including the password and 2-step verification.
+2. Open the developer tools, then Application (Storage in Firefox), Cookies, `https://www.roblox.com`. Copy the value
+   of `.ROBLOSECURITY`.
+3. Paste it on the dashboard's Account tab and press Link. The dashboard checks it with Roblox and stores it
+   encrypted. It is never logged and never sent back to a browser.
+4. Close the private window **without signing out**. Signing out ends the session the dashboard holds.
+
+To end it, press Unlink. Then, in Roblox's Settings under Security, log out of all other sessions. Until you do that,
+Roblox still counts the session as signed in. If Roblox signs the session out, the tab says so and stops asking. Link
+a new session to fix it.
+
 ## Rotating a token
 
 ```bash

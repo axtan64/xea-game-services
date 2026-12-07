@@ -1,4 +1,5 @@
 const { Game } = require('database');
+const { canSeeGame } = require('./access');
 const { getCcuNow } = require('./ccu');
 const { isMessagingReady } = require('./communication');
 
@@ -37,10 +38,13 @@ function describeGame(game) {
     };
 }
 
-// Puts the game named by the :slug route parameter on req.game, or answers 404
+// Puts the game named by the :slug route parameter on req.game, or answers 404, or 403 to someone the owner hasn't
+// let see it (lib/access). Every route for one game goes through this, after requireAuth, so this is where a
+// person's games are enforced
 async function loadGame(req, res, next) {
     const game = await Game.getBySlug(String(req.params.slug));
     if (!game) return res.status(404).json({ error: `No game "${req.params.slug}"` });
+    if (!canSeeGame(req.access, game.slug)) return res.status(403).json({ error: `You don't have access to ${game.name}` });
 
     req.game = game;
     next();
