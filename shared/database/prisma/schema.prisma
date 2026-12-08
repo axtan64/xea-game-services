@@ -226,6 +226,8 @@ model MalPlayerStats {
     launches      Int      @default(0)
     // The daily spin: { at = unix seconds of the last free spin taken }
     dailySpin     Json     @default("{}")
+    // Free Auto Merge for liking, favouriting and joining the group: { done = { [taskId]: true }, claimed = true }
+    socialTasks   Json     @default("{}")
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 
