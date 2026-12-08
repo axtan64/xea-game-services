@@ -84,6 +84,18 @@ export default function Home() {
                         </>
                     ) : null}
 
+                    {data.mal ? (
+                        <>
+                            <SectionTitle>Merge and Launch</SectionTitle>
+                            <div className="stats">
+                                <Stat label="Players ever" value={number(data.mal.players)} />
+                                <Stat label="Earned, 24 hours" value={robux(data.mal.totals.day.robux)} sub={`${number(data.mal.totals.day.count)} sales`} />
+                                <Stat label="Earned, 7 days" value={robux(data.mal.totals.week.robux)} sub={`${number(data.mal.totals.week.count)} sales`} />
+                                <Stat label="Earned, 30 days" value={robux(data.mal.totals.month.robux)} sub={`${number(data.mal.totals.month.count)} sales`} />
+                            </div>
+                        </>
+                    ) : null}
+
                     <SectionTitle>{me?.isOwner ? 'Sales, every game' : 'Sales, your games'}</SectionTitle>
                     <div className="stats">
                         <Stat label="Last 24 hours" value={robux(data.totals.day.robux)} sub={`${number(data.totals.day.count)} sales`} />

@@ -228,6 +228,8 @@ model MalPlayerStats {
     dailySpin     Json     @default("{}")
     // Free Auto Merge for liking, favouriting and joining the group: { done = { [taskId]: true }, claimed = true }
     socialTasks   Json     @default("{}")
+    // Mega Launches bought in the shop and not yet flown
+    megaPacks     Int      @default(0)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 
