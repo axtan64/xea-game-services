@@ -59,8 +59,11 @@ services:
     environment:
       - PORT=3005
       - DATABASE_URL=postgresql://mining:mining@postgres:5432/mining
+      # Reminders to players who left go out through communication (lib/reminderSender.js)
+      - COMMUNICATION_SERVICE_URL=http://communication:3000
     depends_on:
       - postgres
+      - communication
 
   economy:
     build:

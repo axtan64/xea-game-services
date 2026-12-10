@@ -13,6 +13,7 @@ const CutcSaveSlot = require('./models/CutcSaveSlot');
 const CutcParty = require('./models/CutcParty');
 const CutcSlotAccess = require('./models/CutcSlotAccess');
 const CutcGlobalEvent = require('./models/CutcGlobalEvent');
+const PlayerReminder = require('./models/PlayerReminder');
 const Donation = require('./models/Donation');
 const MiningLike = require('./models/MiningLike');
 const CutcLike = require('./models/CutcLike');
@@ -55,6 +56,7 @@ module.exports = {
     CutcParty,
     CutcSlotAccess,
     CutcGlobalEvent,
+    PlayerReminder,
     Donation,
     MiningLike,
     CutcLike,

@@ -21,6 +21,7 @@ model Game {
     updatedAt             DateTime          @updatedAt
     memberships           GameMembership[]
     purchases             Purchase[]
+    reminders             PlayerReminder[]
 }
 
 // A Roblox account's identity
@@ -439,4 +440,23 @@ model CutcGlobalEvent {
     createdAt DateTime  @default(now())
 
     @@index([kind, endsAt])
+}
+
+// The one Roblox notification waiting for a player who has left a game (services/users/lib/reminderSender.js sends it
+// once sendAt passes, deleting the row first; the game deletes it as they come back)
+model PlayerReminder {
+    game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+    gameId     String
+    // Roblox User ID
+    userId     BigInt
+    // the notification string's ID on Creator Dashboard, and what its parameters say
+    messageId  String
+    parameters Json?
+    // what Roblox's notification analytics group it under
+    category   String?
+    sendAt     DateTime
+    updatedAt  DateTime @updatedAt
+
+    @@id([gameId, userId])
+    @@index([sendAt])
 }
