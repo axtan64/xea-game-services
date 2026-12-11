@@ -231,6 +231,9 @@ model MalPlayerStats {
     socialTasks   Json     @default("{}")
     // Mega Launches bought in the shop and not yet flown
     megaPacks     Int      @default(0)
+    // The round of time rewards the player is on, which goes on from one visit to the next and starts again on the
+    // first of another day: { day = days since 1970 in UTC, from = timePlayed as it began, claimed = { [rewardId]: true } }
+    timeRewards   Json     @default("{}")
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 

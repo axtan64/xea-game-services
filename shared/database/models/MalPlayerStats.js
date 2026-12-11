@@ -34,6 +34,7 @@ const STAT_FIELDS = [
     'dailySpin',
     'socialTasks',
     'megaPacks',
+    'timeRewards',
 ];
 // Kept as a BigNumber's "Layer;Exponent" text (the game's Services/Core/Numbers). A game build still sending a
 // plain number (its SAVE_BIG_NUMBERS flag off) has it kept as its text, which the game reads back as well
