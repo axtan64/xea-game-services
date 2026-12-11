@@ -10,6 +10,13 @@ const HAS_CITIES = new Set(['cutc']);
 
 const hasCities = (game) => HAS_CITIES.has(game.slug);
 
+// Games that keep a second copy of each player's stats on Roblox (a DataStore), and play it for a player with no row
+// here, taking the row for lost: Merge and Launch's SaveBackups. Deleting a player's stats leaves such a game a new
+// row, saved now, which beats the copy
+const HAS_SAVE_COPIES = new Set(['mal']);
+
+const hasSaveCopies = (game) => HAS_SAVE_COPIES.has(game.slug);
+
 // How long a city's lock holds without a save or heartbeat. Must match LOCK_STALE_MS in services/users/api/slots.js
 const LIVE_WITHIN_MS = 150 * 1000;
 
@@ -50,4 +57,4 @@ async function loadGame(req, res, next) {
     next();
 }
 
-module.exports = { LIVE_WITHIN_MS, describeGame, hasCities, loadGame };
+module.exports = { LIVE_WITHIN_MS, describeGame, hasCities, hasSaveCopies, loadGame };

@@ -14,7 +14,7 @@ const { Router } = require('express');
 const { CutcSaveSlot, STATS_MODELS_BY_SLUG } = require('database');
 const { audit } = require('../lib/audit');
 const { describeSlot } = require('../lib/describe');
-const { LIVE_WITHIN_MS, hasCities } = require('../lib/games');
+const { LIVE_WITHIN_MS, hasCities, hasSaveCopies } = require('../lib/games');
 const holdings = require('../lib/holdings');
 const { MAX_SAVE_BYTES, describeFields, findColumn, inputFor, jsonBytes, readValue } = require('../lib/savedData');
 
@@ -138,7 +138,8 @@ savedDataRouter.delete('/stats/:field', async (req, res) => {
     res.json({ ok: true });
 });
 
-// Deletes their whole stats row, so they start this game as a new player: { force? }
+// Deletes their whole stats row, so they start this game as a new player: { force? }. A game that would bring it back
+// from its own copy gets a new row in its place (lib/games hasSaveCopies)
 savedDataRouter.delete('/stats', async (req, res) => {
     const { game } = req;
     const { userId } = req.params;
@@ -151,6 +152,7 @@ savedDataRouter.delete('/stats', async (req, res) => {
 
     try {
         await entry.Model.delete(userId);
+        if (hasSaveCopies(game)) await entry.Model.upsert(userId, {});
     } catch (err) {
         if (isNotFound(err)) return res.status(404).json({ error: 'Their data was already deleted' });
         throw err;

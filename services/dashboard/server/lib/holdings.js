@@ -8,7 +8,8 @@ const { LIVE_WITHIN_MS } = require('./games');
 // City's AUTOSAVE_INTERVAL), writing back what it holds of them. Stats saved within a city lock's lifetime are taken
 // to mean the player is in a server now: the dashboard's presence dot, and the reason a change to stats the game
 // saves (explosives) is refused, since that server would write its own back. ownedProducts is never written back
-// by the game, so it may change at any time. The dashboard's own writes keep updatedAt (updateQuietly)
+// by a game (but by Merge and Launch, to a row that was lost), so it may change at any time. The dashboard's own
+// writes keep updatedAt (updateQuietly)
 const PLAYING_WITHIN_MS = LIVE_WITHIN_MS;
 
 // The most of an explosive one take may remove
