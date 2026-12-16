@@ -1,9 +1,19 @@
+const { Prisma } = require('@prisma/client');
 const { getClient } = require('../client');
 
 // A where clause for one game's id, or a list of them (an empty list matches none); nothing for every game
 const forGames = (gameId) => {
     if (Array.isArray(gameId)) return { gameId: { in: gameId } };
     return gameId ? { gameId } : {};
+};
+
+// Leaves out the rewards of watched ads, which a game logs as purchases of their products at 0 Robux with `ad` in their
+// metadata. Not `NOT: { ad is true }`: most purchases have no `ad`, which SQL would count as neither and leave out too
+const NOT_AN_AD = {
+    OR: [
+        { metadata: { path: ['ad'], equals: Prisma.DbNull } },
+        { metadata: { path: ['ad'], not: true } },
+    ],
 };
 
 class Purchase {
@@ -67,14 +77,16 @@ class Purchase {
     }
 
     // The newest purchases, with who bought them, for whom and in which game: for the dashboard's log. `gameId` is one
-    // game's id or a list of them, every game if left out. `robloxId` narrows them to those that user made or was given
-    static recent({ gameId, robloxId, take = 50 } = {}) {
+    // game's id or a list of them, every game if left out. `robloxId` narrows them to those that user made or was given.
+    // Watched ads are left out unless `withAds`
+    static recent({ gameId, robloxId, withAds = false, take = 50 } = {}) {
         const who = robloxId != null ? { robloxId: BigInt(robloxId) } : null;
 
         return getClient().purchase.findMany({
             where: {
                 ...forGames(gameId),
                 ...(who && { OR: [{ user: who }, { recipient: who }] }),
+                ...(!withAds && { AND: [NOT_AN_AD] }),
             },
             include: {
                 user: { select: { robloxId: true } },

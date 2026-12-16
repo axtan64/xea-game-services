@@ -74,7 +74,7 @@ export default function Purchases() {
                 </>
             )}
         >
-            <p className="lead">{allGames ? everyLabel : game?.name}: the newest 200, and what buyers paid before Roblox's cut.</p>
+            <p className="lead">{allGames ? everyLabel : game?.name}: the newest 200, and what buyers paid before Roblox's cut. Watched ads aren't shown.</p>
             <ErrorText error={error} />
             {loading && !data ? <Loading /> : null}
 

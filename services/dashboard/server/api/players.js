@@ -131,7 +131,7 @@ playersRouter.get('/:userId', async (req, res) => {
     const [standing, stats, purchases, slots, access, playing] = await Promise.all([
         readStanding(game, userId, membership),
         statsModel ? statsModel.get(userId) : null,
-        Purchase.recent({ gameId: game.id, robloxId: userId, take: 25 }),
+        Purchase.recent({ gameId: game.id, robloxId: userId, withAds: true, take: 25 }),
         hasCities ? CutcSaveSlot.list(userId) : [],
         hasCities ? CutcSlotAccess.list(userId) : [],
         hasCities ? CutcSaveSlot.playing(userId, LIVE_WITHIN_MS) : null,

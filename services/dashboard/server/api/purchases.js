@@ -20,7 +20,8 @@ async function totals(gameId) {
     return Object.fromEntries(entries);
 }
 
-// The purchase log, newest first, for one game (?game=slug) or every game the signed-in person may see
+// The purchase log, newest first, for one game (?game=slug) or every game the signed-in person may see. Watched ads
+// aren't in it; a player's page still lists theirs
 purchasesRouter.get('/', async (req, res) => {
     const slug = req.query.game ? String(req.query.game) : null;
     const game = slug ? await Game.getBySlug(slug) : null;
