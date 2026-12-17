@@ -69,6 +69,7 @@ The Pi sits behind CGNAT, so nothing reaches it from outside except through the 
 | Hostname | Reaches on the Pi |
 |---|---|
 | `api.xea-dev.com` | the gateway (`localhost:3000`) |
+| `relay.xea-dev.com` | the relay (`localhost:3010`) |
 | `www.xea-dev.com` | the dashboard (`localhost:3006`). Its Roblox sign-in returns to `/auth/callback` there (`ROBLOX_OAUTH_REDIRECT_URI` in `.env`, and the Roblox OAuth app's redirect URLs). |
 | `ssh.xea-dev.com` | sshd (`localhost:22`) |
 
@@ -102,6 +103,35 @@ sshd takes keys only (`/etc/ssh/sshd_config.d/10-keys-only.conf`), because `ssh.
 3. Connect with `ssh pi`.
 
 Until 2026-11-23 the gateway and the dashboard each had a Cloudflare quick tunnel instead, whose random `*.trycloudflare.com` URL changed on every restart and was posted to Discord by cron jobs.
+
+## The relay: relay.xea-dev.com
+
+`services/relay` passes player movement between the Roblox servers of one lobby, several times a second. It keeps
+everything in memory, needs no database, and is its own compose project (`deployment/relay/`), so pushing to `main`
+neither updates nor restarts it.
+
+### Setting it up (once)
+
+1. Make a token. Keep the first line for Roblox, and put the second in `deployment/relay/.env` as
+   `RELAY_TOKENS=<slug>:<hash>` (several games are separated by commas):
+
+   ```bash
+   TOKEN=$(openssl rand -hex 32); echo "$TOKEN"; printf %s "$TOKEN" | sha256sum | cut -d' ' -f1
+   ```
+
+2. Start it:
+
+   ```bash
+   docker compose -f ~/Desktop/xea-game-services/deployment/relay/docker-compose.yml up -d --build
+   ```
+
+3. Give `relay.xea-dev.com` its DNS record and restart the tunnel (the commands are above, under The tunnel).
+4. In Creator Hub, add the token as the experience's `RelayToken` secret, its domain `relay.xea-dev.com`.
+5. Check it: `curl https://relay.xea-dev.com/health` answers `{"status":"ok"}`.
+
+To update it after a change, run step 2 again. Players drop to the fallback route for the few seconds it takes.
+
+`node tools/load.js` in `services/relay` plays a full lobby against it.
 
 ## Dashboard access and the Account tab
 

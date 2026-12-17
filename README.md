@@ -10,6 +10,7 @@ Microservices architecture - see `services/`:
 - `discord/` - A standalone Discord bot (not currently wired into the gateway/deployment)
 - `economy/` - Records in-game transactions (not yet implemented - stub only)
 - `proxy/` - Forwards requests to Roblox with rotating proxies to avoid rate limits
+- `relay/` - Passes player movement between the Roblox servers of one lobby (its own deployment: `deployment/relay/`)
 - `users/` - CRUD operations for user data (identity/moderation + per-game stats)
 
 Services are deployed using Docker Compose and run on a VPS/Pi. A `gateway/` service routes requests to the appropriate service and handles authentication.

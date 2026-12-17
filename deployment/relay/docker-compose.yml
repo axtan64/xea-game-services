@@ -1,0 +1,13 @@
+# Relay service which passes player movement between the Roblox servers of one lobby
+
+name: xea-relay
+
+services:
+  relay:
+    build: ../../services/relay
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3010:3010"   # loopback-only - where the tunnel reaches it (relay.xea-dev.com)
+    environment:
+      # "slug:<sha256 of the game's relay token>", separated by commas (deployment/README.md, "The relay")
+      - RELAY_TOKENS=${RELAY_TOKENS}

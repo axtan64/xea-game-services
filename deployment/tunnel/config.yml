@@ -1,5 +1,4 @@
-# What each hostname of xea-dev.com reaches on the Pi, through the tunnel "xea-pi" (docker-compose.yml here).
-# A new hostname needs its DNS record too: `cloudflared tunnel route dns xea-pi <hostname>`.
+# The hostname for each service on the Pi
 
 tunnel: 80b0e847-ee22-47bb-827e-17d3acfcd57e
 credentials-file: /etc/cloudflared/creds/80b0e847-ee22-47bb-827e-17d3acfcd57e.json
@@ -8,6 +7,9 @@ ingress:
   # The game servers' API (Flags.BASE_URL in each game)
   - hostname: api.xea-dev.com
     service: http://localhost:3000
+  # Player movement between Roblox servers (services/relay)
+  - hostname: relay.xea-dev.com
+    service: http://localhost:3010
   # The staff dashboard; its Roblox sign-in comes back to /auth/callback here (ROBLOX_OAUTH_REDIRECT_URI)
   - hostname: www.xea-dev.com
     service: http://localhost:3006
