@@ -17,6 +17,8 @@ model Game {
     // The most players in the game at once that the dashboard has seen (Roblox's games API `playing`), and when
     peakCcu               Int               @default(0)
     peakCcuAt             DateTime?
+    // The strips down its logs in Discord, { [log]: "#rrggbb" }; one not in it has its default (models/Game LOG_COLORS)
+    logColors             Json              @default("{}")
     createdAt             DateTime          @default(now())
     updatedAt             DateTime          @updatedAt
     memberships           GameMembership[]
@@ -239,6 +241,21 @@ model MalPlayerStats {
 
     // The altitude leaderboard reads the top of it and counts the players above one
     @@index([bestAltitude])
+}
+
+// 1,000 Player Troll Tower
+model TrollPlayerStats {
+    robloxId      BigInt   @id
+    timePlayed    Int      @default(0)
+    // Climbs that reached the end, having passed every floor
+    wins          Int      @default(0)
+    // Days in a row they have played, and the last of them, in days since 1970 (UTC)
+    streak        Int      @default(0)
+    streakDay     Int      @default(0)
+    // The tools (game passes) bought in the game or given to them: { [productKey]: true }
+    ownedProducts Json     @default("{}")
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
 }
 
 // One of a player's save slots in Clean Up The City: a whole city, played by one game server at a time

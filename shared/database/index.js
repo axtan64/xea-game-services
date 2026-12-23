@@ -8,6 +8,7 @@ const { MiningPlayerStats, STAT_FIELDS: MINING_STAT_FIELDS, BIG_FIELDS: MINING_B
 const { DonationPlayerStats, STAT_FIELDS: DONATION_STAT_FIELDS } = require('./models/DonationPlayerStats');
 const { CutcPlayerStats, STAT_FIELDS: CUTC_STAT_FIELDS } = require('./models/CutcPlayerStats');
 const { MalPlayerStats, STAT_FIELDS: MAL_STAT_FIELDS, BIG_FIELDS: MAL_BIG_FIELDS } = require('./models/MalPlayerStats');
+const { TrollPlayerStats, STAT_FIELDS: TROLL_STAT_FIELDS } = require('./models/TrollPlayerStats');
 const { getColumns } = require('./lib/schemaColumns');
 const CutcSaveSlot = require('./models/CutcSaveSlot');
 const CutcParty = require('./models/CutcParty');
@@ -30,6 +31,7 @@ const STATS_MODELS_BY_SLUG = {
     donation: { Model: DonationPlayerStats, fields: DONATION_STAT_FIELDS, bigFields: [] },
     cutc: { Model: CutcPlayerStats, fields: CUTC_STAT_FIELDS, bigFields: [] },
     mal: { Model: MalPlayerStats, fields: MAL_STAT_FIELDS, bigFields: MAL_BIG_FIELDS },
+    troll: { Model: TrollPlayerStats, fields: TROLL_STAT_FIELDS, bigFields: [] },
 };
 
 // Maps slugs to their game's likes (purely cosmetic, one table per game); a game missing here has none
@@ -52,6 +54,8 @@ module.exports = {
     CUTC_STAT_FIELDS,
     MalPlayerStats,
     MAL_STAT_FIELDS,
+    TrollPlayerStats,
+    TROLL_STAT_FIELDS,
     CutcSaveSlot,
     CutcParty,
     CutcSlotAccess,

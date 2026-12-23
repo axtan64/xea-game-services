@@ -11,9 +11,9 @@ const HAS_CITIES = new Set(['cutc']);
 const hasCities = (game) => HAS_CITIES.has(game.slug);
 
 // Games that keep a second copy of each player's stats on Roblox (a DataStore), and play it for a player with no row
-// here, taking the row for lost: Merge and Launch's SaveBackups. Deleting a player's stats leaves such a game a new
+// here, taking the row for lost: the SaveBackups of Merge and Launch and of Troll Tower. Deleting a player's stats leaves such a game a new
 // row, saved now, which beats the copy
-const HAS_SAVE_COPIES = new Set(['mal']);
+const HAS_SAVE_COPIES = new Set(['mal', 'troll']);
 
 const hasSaveCopies = (game) => HAS_SAVE_COPIES.has(game.slug);
 
@@ -36,6 +36,9 @@ function describeGame(game) {
         hasApiKey: Boolean(game.robloxOpenCloudApiKey),
         apiKeyMasked: mask(game.robloxOpenCloudApiKey),
         messagingReady: isMessagingReady(game),
+        // The strips down its logs in Discord, { [log]: "#rrggbb" }, and what they are by default
+        logColors: { ...Game.LOG_COLORS, ...game.logColors },
+        defaultLogColors: Game.LOG_COLORS,
         // Whether its servers are cities kept by save slots: which of Live cities and Live servers its sidebar has
         hasCities: hasCities(game),
         // Players in it at once: the most seen and when, and the last count read ({ playing, at }, or null)

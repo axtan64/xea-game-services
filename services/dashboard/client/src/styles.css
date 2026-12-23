@@ -273,6 +273,18 @@ ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .input.tiny { width: 72px; height: 32px; padding: 6px 8px; font-size: 14px; }
 textarea.input { height: auto; min-height: 96px; padding: 11px 12px; resize: vertical; line-height: 1.375; }
 .counter { display: block; text-align: right; font-size: 12px; margin-top: 4px; }
+/* A game's log colours (Games): each picker beside a log as Discord draws it, whose strip is the colour */
+.log-colors { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--divider); }
+.log-colors > .field-label { display: block; }
+.log-colors > .button { margin-bottom: 16px; }
+.log-colors > :last-child { margin-bottom: 0; }
+.log-color { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.color-input { flex: none; width: 48px; height: 48px; padding: 4px; border: none; border-radius: 4px; background: var(--bg-tertiary); cursor: pointer; }
+.log-preview {
+  display: flex; flex-direction: column; gap: 2px; flex: 0 1 280px; min-width: 0; padding: 8px 12px;
+  border-left: 4px solid; border-radius: 4px; background: var(--bg-primary); font-size: 14px; line-height: 18px;
+}
+.log-preview strong { color: var(--header); }
 .inline-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .inline-form > .input { flex: 1 1 200px; width: auto; min-width: 0; }
 .inline-form > .select { flex: 0 0 140px; }

@@ -4,6 +4,62 @@ import { Badge, ErrorText, Notice, Page } from '../components.jsx';
 import { acronym, useGame } from '../games.jsx';
 import { useConfirm } from '../ui.jsx';
 
+// The logs each game posts to Discord (the database package's Game.LOG_COLORS), with how one reads
+const LOGS = [
+    { key: 'purchase', name: 'Purchases', title: 'Gamepass Purchase', text: 'has purchased a pass' },
+    { key: 'join', name: 'Notable joins', title: 'Notable Player Joined', text: 'has joined the game!' },
+];
+
+// The strip down the left of each of the game's logs in Discord
+function LogColors({ game, onSaved }) {
+    const [colors, setColors] = useState(game.logColors);
+    const [status, setStatus] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const isChanged = LOGS.some(({ key }) => colors[key] !== game.logColors[key]);
+
+    async function save(e) {
+        e.preventDefault();
+        setSaving(true);
+        try {
+            await api(`/api/games/${game.slug}/log-colors`, { method: 'PUT', body: { colors } });
+            setStatus({ ok: true, message: 'Saved. Logs posted from now on have these colours.' });
+            onSaved();
+        } catch (err) {
+            setStatus({ ok: false, message: err.message });
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <form className="log-colors" onSubmit={save}>
+            <span className="field-label">Discord log colours</span>
+            {LOGS.map(({ key, name, title, text }) => (
+                <div className="log-color" key={key}>
+                    <input
+                        className="color-input"
+                        type="color"
+                        aria-label={`${name}, ${game.name}`}
+                        value={colors[key]}
+                        onChange={(e) => setColors({ ...colors, [key]: e.target.value })}
+                    />
+                    <div className="log-preview" style={{ borderLeftColor: colors[key] }}>
+                        <strong>{title}</strong>
+                        <span>Someone {text}</span>
+                    </div>
+                    {colors[key] !== game.defaultLogColors[key] ? (
+                        <button className="button link" type="button" onClick={() => setColors({ ...colors, [key]: game.defaultLogColors[key] })}>
+                            Use default
+                        </button>
+                    ) : null}
+                </div>
+            ))}
+            <button className="button brand" type="submit" disabled={saving || !isChanged}>{saving ? 'Saving…' : 'Save colours'}</button>
+            <Notice status={status} />
+        </form>
+    );
+}
+
 function GameCard({ game, onSaved }) {
     const [universeId, setUniverseId] = useState(game.universeId ?? '');
     const [apiKey, setApiKey] = useState('');
@@ -75,6 +131,7 @@ function GameCard({ game, onSaved }) {
                 </div>
             </form>
             <Notice status={status} />
+            <LogColors game={game} onSaved={onSaved} />
         </div>
     );
 }

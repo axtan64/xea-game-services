@@ -1,5 +1,5 @@
 // Bans through Roblox's own ban system
-const ROBLOX_BAN_GAMES = new Set(['cutc', 'mal']);
+const ROBLOX_BAN_GAMES = new Set(['cutc', 'mal', 'troll']);
 const BASE_URL = 'https://apis.roblox.com/cloud/v2';
 // Roblox's limits, in characters
 const MAX_DISPLAY_REASON = 400;

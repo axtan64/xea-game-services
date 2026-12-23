@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../api.js';
 import { Callout, ErrorText, Loading, Page, SectionTitle, Stat } from '../components.jsx';
@@ -84,17 +84,17 @@ export default function Home() {
                         </>
                     ) : null}
 
-                    {data.mal ? (
-                        <>
-                            <SectionTitle>Merge and Launch</SectionTitle>
+                    {data.sections.map((section) => (
+                        <Fragment key={section.slug}>
+                            <SectionTitle>{section.name}</SectionTitle>
                             <div className="stats">
-                                <Stat label="Players ever" value={number(data.mal.players)} />
-                                <Stat label="Earned, 24 hours" value={robux(data.mal.totals.day.robux)} sub={`${number(data.mal.totals.day.count)} sales`} />
-                                <Stat label="Earned, 7 days" value={robux(data.mal.totals.week.robux)} sub={`${number(data.mal.totals.week.count)} sales`} />
-                                <Stat label="Earned, 30 days" value={robux(data.mal.totals.month.robux)} sub={`${number(data.mal.totals.month.count)} sales`} />
+                                <Stat label="Players ever" value={number(section.players)} />
+                                <Stat label="Earned, 24 hours" value={robux(section.totals.day.robux)} sub={`${number(section.totals.day.count)} sales`} />
+                                <Stat label="Earned, 7 days" value={robux(section.totals.week.robux)} sub={`${number(section.totals.week.count)} sales`} />
+                                <Stat label="Earned, 30 days" value={robux(section.totals.month.robux)} sub={`${number(section.totals.month.count)} sales`} />
                             </div>
-                        </>
-                    ) : null}
+                        </Fragment>
+                    ))}
 
                     <SectionTitle>{me?.isOwner ? 'Sales, every game' : 'Sales, your games'}</SectionTitle>
                     <div className="stats">

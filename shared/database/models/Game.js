@@ -1,6 +1,9 @@
 const { getClient } = require('../client');
 const { hashGatewayToken } = require('../lib/hashToken');
 
+// The logs a game posts to Discord, each with the colour of its strip until the game is given one of its own
+const LOG_COLORS = { purchase: '#2ecc71', join: '#ffd700' };
+
 class Game {
     static findAll() {
         return getClient().game.findMany();
@@ -55,16 +58,19 @@ class Game {
         return count > 0;
     }
 
-    static update(slug, { name, robloxUniverseId, robloxOpenCloudApiKey }) {
+    static update(slug, { name, robloxUniverseId, robloxOpenCloudApiKey, logColors }) {
         return getClient().game.update({
             where: { slug },
             data: {
                 ...(name !== undefined && { name }),
                 ...(robloxUniverseId !== undefined && { robloxUniverseId: robloxUniverseId != null ? BigInt(robloxUniverseId) : null }),
                 ...(robloxOpenCloudApiKey !== undefined && { robloxOpenCloudApiKey }),
+                ...(logColors !== undefined && { logColors }),
             },
         });
     }
 }
+
+Game.LOG_COLORS = LOG_COLORS;
 
 module.exports = Game;

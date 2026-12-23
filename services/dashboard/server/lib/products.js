@@ -1,6 +1,6 @@
 // The passes the dashboard can give a player, by game slug. Each `key` is what the game reads in the player's
 // ownedProducts, and `productId` its Roblox game pass ID, logged with the grant. They must match the game's own
-// list: for Clean Up The City, client/ReplicatedStorage/Resources/Economy/StoreProducts.luau (its Pass products)
+// list, client/ReplicatedStorage/Resources/Economy/StoreProducts.luau in each (Clean Up The City's Pass products)
 const GRANTABLE = {
     cutc: [
         { key: 'DoubleCash', name: '2x Cash', productId: '2093763971' },
@@ -12,6 +12,22 @@ const GRANTABLE = {
         { key: 'DoubleLuck', name: '2x Luck', productId: '2093650311' },
         { key: 'GliderPass', name: 'Glider', productId: '2094376419' },
         { key: 'InfiniteBag', name: 'Infinite Bag', productId: '2093668838' },
+    ],
+    // 0 until each pass is made on Roblox
+    troll: [
+        { key: 'Slap', name: 'Slap Hand', productId: '0' },
+        { key: 'RainbowSlap', name: 'Rainbow Slap Hand', productId: '0' },
+        { key: 'GiantSlap', name: 'Giant Slap Hand', productId: '0' },
+        { key: 'Carpet', name: 'Rainbow Carpet', productId: '0' },
+        { key: 'Boombox', name: 'Boombox', productId: '0' },
+        { key: 'TimeStop', name: 'Time Stopper', productId: '0' },
+        { key: 'Freeze', name: 'Freeze Blade', productId: '0' },
+        { key: 'GravityGun', name: 'Gravity Gun', productId: '0' },
+        { key: 'Bomb', name: 'Bomb', productId: '0' },
+        { key: 'Cape', name: 'Invisibility Cape', productId: '0' },
+        { key: 'Hyperlaser', name: 'Hyperlaser Gun', productId: '0' },
+        { key: 'Admin', name: 'Admin', productId: '0' },
+        { key: 'Hug', name: 'Hug', productId: '0' },
     ],
 };
 
