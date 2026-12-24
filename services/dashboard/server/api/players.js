@@ -1,9 +1,9 @@
 const { Router } = require('express');
-const { CutcSaveSlot, CutcSlotAccess, GameMembership, Purchase, User, STATS_MODELS_BY_SLUG } = require('database');
+const { CutcSaveSlot, CutcSlotAccess, GameMembership, Purchase, User, REPORT_MODELS_BY_SLUG, STATS_MODELS_BY_SLUG } = require('database');
 const { audit } = require('../lib/audit');
 const { PublishError, accountChanged, productGranted, tellLiveServers } = require('../lib/communication');
-const { describeMembership, describePurchase, describeSlot, purchasePeople } = require('../lib/describe');
-const { LIVE_WITHIN_MS, hasCities: gameHasCities } = require('../lib/games');
+const { describeMembership, describePurchase, describeRestriction, describeSlot, purchasePeople } = require('../lib/describe');
+const { LIVE_WITHIN_MS, hasCities: gameHasCities, hasReports } = require('../lib/games');
 const holdings = require('../lib/holdings');
 const joinLinks = require('../lib/joinLinks');
 const { explosives, findGrantable, grantable } = require('../lib/products');
@@ -128,13 +128,14 @@ playersRouter.get('/:userId', async (req, res) => {
     const hasCities = gameHasCities(game);
 
     const membership = await GameMembership.get(game.id, userId);
-    const [standing, stats, purchases, slots, access, playing] = await Promise.all([
+    const [standing, stats, purchases, slots, access, playing, thisWeek] = await Promise.all([
         readStanding(game, userId, membership),
         statsModel ? statsModel.get(userId) : null,
         Purchase.recent({ gameId: game.id, robloxId: userId, withAds: true, take: 25 }),
         hasCities ? CutcSaveSlot.list(userId) : [],
         hasCities ? CutcSlotAccess.list(userId) : [],
         hasCities ? CutcSaveSlot.playing(userId, LIVE_WITHIN_MS) : null,
+        hasReports(game) ? REPORT_MODELS_BY_SLUG[game.slug].countThisWeek([userId]) : null,
     ]);
 
     const playingOwner = playing ? String(playing.ownerId) : null;
@@ -152,6 +153,8 @@ playersRouter.get('/:userId', async (req, res) => {
     res.json({
         profile: people[userId],
         membership: standing,
+        // Where other players' reports have left them: { strikes, until, thisWeek }, or null for a game without reports
+        reported: thisWeek && { ...describeRestriction(stats?.restriction), thisWeek: thisWeek.get(userId) ?? 0 },
         hasStats: Boolean(statsModel),
         stats,
         products: known.map((product) => ({ ...product, owned: owned[product.key] === true })),
@@ -274,6 +277,22 @@ playersRouter.post('/:userId/kick', async (req, res) => {
     }
     audit(req, 'kick', { game: game.slug, userId, reason });
     res.json({ ok: true });
+});
+
+// Lifts the restriction that other players' reports got them, and forgets those reports and this week's strikes. No
+// game's save writes it back, so it may change while they're playing
+playersRouter.delete('/:userId/restriction', async (req, res) => {
+    const { game } = req;
+    const { userId } = req.params;
+    if (!hasReports(game)) return res.status(404).json({ error: `${game.name} has no player reports` });
+
+    const stats = await STATS_MODELS_BY_SLUG[game.slug].Model.get(userId);
+    const { strikes, until } = describeRestriction(stats?.restriction);
+    if (strikes === 0 && until === null) return res.status(404).json({ error: 'They have no restriction or strikes' });
+
+    await REPORT_MODELS_BY_SLUG[game.slug].clearRestriction(userId);
+    audit(req, 'clear restriction', { game: game.slug, userId, from: stats.restriction });
+    res.json({ ok: true, ...(await tellLiveServers(() => accountChanged(game, userId))) });
 });
 
 // Gives them a pass for good, as a gift would: into their ownedProducts, logged as a free purchase, and given at

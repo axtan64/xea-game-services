@@ -29,6 +29,7 @@ const partiesRouter = require('./api/parties');
 const globalEventsRouter = require('./api/globalEvents');
 const leaderboardsRouter = require('./api/leaderboards');
 const remindersRouter = require('./api/reminders');
+const reportsRouter = require('./api/reports');
 const { startReminderSender } = require('./lib/reminderSender');
 
 app.use(gameContext);
@@ -39,6 +40,7 @@ app.use('/parties', partiesRouter); // likewise
 app.use('/global-events', globalEventsRouter); // likewise
 app.use('/leaderboards', leaderboardsRouter); // likewise
 app.use('/reminders', remindersRouter); // likewise
+app.use('/reports', reportsRouter); // likewise
 app.use('/', userRouter);
 
 app.listen(PORT, () => {

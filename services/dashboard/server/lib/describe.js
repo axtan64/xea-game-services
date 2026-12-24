@@ -1,3 +1,4 @@
+const { reportRules } = require('database');
 const { LIVE_WITHIN_MS } = require('./games');
 const { describeEffect } = require('./holdings');
 
@@ -18,6 +19,12 @@ function describeMembership(membership) {
         banReason: membership?.banReason ?? null,
         banExpiresAt: membership?.banExpiresAt ?? null,
     };
+}
+
+// Where a player stands with other players' reports: their strikes this week, and when they stop being restricted, or null if they aren't
+function describeRestriction(restriction) {
+    const { strikes, until } = reportRules.readRestriction(restriction, Date.now());
+    return { strikes, until: until !== null ? new Date(until * 1000) : null };
 }
 
 // What the dashboard shows of a save slot: its summary and whether it is being played, never its lock ID or the
@@ -72,4 +79,4 @@ function describePurchase(purchase, people) {
     };
 }
 
-module.exports = { NO_PROFILE, isBanActive, describeMembership, describeSlot, purchasePeople, describePurchase };
+module.exports = { NO_PROFILE, isBanActive, describeMembership, describeRestriction, describeSlot, purchasePeople, describePurchase };

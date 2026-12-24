@@ -10,7 +10,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "create-game": "node scripts/createGame.js",
     "update-game": "node scripts/updateGame.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",

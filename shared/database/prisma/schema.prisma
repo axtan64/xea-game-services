@@ -254,8 +254,72 @@ model TrollPlayerStats {
     streakDay     Int      @default(0)
     // The tools (game passes) bought in the game or given to them: { [productKey]: true }
     ownedProducts Json     @default("{}")
+    // { [settingId]: value }
+    settings      Json     @default("{}")
+    // The tools won for good, from lucky blocks: { [toolKey]: true }
+    tools         Json     @default("{}")
+    // The order they have dragged their tools into: [toolKey]
+    toolbar       Json     @default("[]")
+    // Lucky blocks not opened yet: { [boxKey]: how many }
+    boxes         Json     @default("{}")
+    // The last daily reward taken, 1 to 14, and the day it was taken on, in days since 1970 (UTC): { step, day }
+    daily         Json     @default("{}")
+    // The free pad, for liking, favouriting and joining the group: { done = { [taskId]: true }, claimed = true }
+    socialTasks   Json     @default("{}")
+    // The day the bonus for playing with a friend was last given, in days since 1970 (UTC)
+    friendDay     Int      @default(0)
+    // Passes lent for a while: { [productKey]: unix seconds it ends }
+    trials        Json     @default("{}")
+    // What other players' reports have come to: { strikes = that week's, week = lib/reportRules weekOf, until = unix
+    // seconds }. Written only by this backend (models/TrollReport.js): a save from the game leaves it as it is
+    restriction   Json     @default("{}")
+    // Their fastest climb on foot from the ground, in seconds; 0 for none yet
+    bestTime      Int      @default(0)
+    // The day they last won on, which gave a lucky block, in days since 1970 (UTC)
+    winDay        Int      @default(0)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
+
+    // The leaderboards read the top of each and count the players above one
+    @@index([wins])
+    @@index([timePlayed])
+}
+
+// What a player of 1,000 Player Troll Tower did on one day, for its daily, weekly and monthly leaderboards. Kept for as long as
+// a month needs (models/TrollDay.js)
+model TrollDay {
+    // In days since 1970 (UTC)
+    day        Int
+    robloxId   BigInt
+    wins       Int    @default(0)
+    // In seconds
+    timePlayed Int    @default(0)
+
+    @@id([day, robloxId])
+    @@index([robloxId])
+}
+
+// A player of 1,000 Player Troll Tower reported by another, or noted by the game's own checks
+model TrollReport {
+    id         String    @id @default(uuid())
+    // Roblox user IDs; the reporter is 0 for an entry of the game's own, which counts towards nothing
+    reporterId BigInt
+    targetId   BigInt
+    // One of REASONS in lib/reportRules.js, and what the game's own entry says it saw
+    reason     String
+    detail     String?
+    // The server it was filed in (game.JobId), and how many players there were who could have reported them
+    jobId      String
+    crowd      Int
+    // The reporter's friends, who count as one with them
+    friendIds  BigInt[]
+    createdAt  DateTime  @default(now())
+    // When it was used up, by a strike or by the dashboard clearing its target's restriction; null until then
+    countedAt  DateTime?
+
+    @@index([reporterId, createdAt])
+    @@index([targetId, createdAt])
+    @@index([createdAt])
 }
 
 // One of a player's save slots in Clean Up The City: a whole city, played by one game server at a time

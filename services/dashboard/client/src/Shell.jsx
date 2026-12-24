@@ -23,7 +23,14 @@ const GAME_SECTIONS = [
             { to: '/servers', label: 'Live servers', icon: 'server', when: (game) => Boolean(game) && !game.hasCities },
         ],
     },
-    { title: 'Staff', pages: [{ to: '/moderation', label: 'Moderation', icon: 'shield' }, { to: '/announce', label: 'Announce', icon: 'megaphone' }] },
+    {
+        title: 'Staff',
+        pages: [
+            { to: '/moderation', label: 'Moderation', icon: 'shield' },
+            { to: '/reports', label: 'Reports', icon: 'flag', when: (game) => Boolean(game?.hasReports) },
+            { to: '/announce', label: 'Announce', icon: 'megaphone' },
+        ],
+    },
     { title: 'Store', pages: [{ to: '/purchases', label: 'Purchases', icon: 'receipt' }] },
 ];
 // Where picking a game in the rail goes from a home page

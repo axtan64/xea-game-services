@@ -1,4 +1,4 @@
-const { Game } = require('database');
+const { Game, REPORT_MODELS_BY_SLUG } = require('database');
 const { canSeeGame } = require('./access');
 const { getCcuNow } = require('./ccu');
 const { isMessagingReady } = require('./communication');
@@ -16,6 +16,9 @@ const hasCities = (game) => HAS_CITIES.has(game.slug);
 const HAS_SAVE_COPIES = new Set(['mal', 'troll']);
 
 const hasSaveCopies = (game) => HAS_SAVE_COPIES.has(game.slug);
+
+// Games whose players can report one another, which have the Reports page
+const hasReports = (game) => Object.hasOwn(REPORT_MODELS_BY_SLUG, game.slug);
 
 // How long a city's lock holds without a save or heartbeat. Must match LOCK_STALE_MS in services/users/api/slots.js
 const LIVE_WITHIN_MS = 150 * 1000;
@@ -41,6 +44,7 @@ function describeGame(game) {
         defaultLogColors: Game.LOG_COLORS,
         // Whether its servers are cities kept by save slots: which of Live cities and Live servers its sidebar has
         hasCities: hasCities(game),
+        hasReports: hasReports(game),
         // Players in it at once: the most seen and when, and the last count read ({ playing, at }, or null)
         peakCcu: game.peakCcu,
         peakCcuAt: game.peakCcuAt,
@@ -60,4 +64,4 @@ async function loadGame(req, res, next) {
     next();
 }
 
-module.exports = { LIVE_WITHIN_MS, describeGame, hasCities, hasSaveCopies, loadGame };
+module.exports = { LIVE_WITHIN_MS, describeGame, hasCities, hasReports, hasSaveCopies, loadGame };

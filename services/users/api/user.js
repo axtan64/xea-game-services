@@ -7,6 +7,13 @@ function isPlainObject(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// The save a game sent, without the stats only this backend writes (Troll Tower's restriction): naming one doesn't change it, and the rest is saved
+function readSave({ body, stats }) {
+    const save = { ...body };
+    for (const field of stats.backendFields ?? []) delete save[field];
+    return save;
+}
+
 /**
  * @swagger
  * components:
@@ -83,7 +90,7 @@ userRouter.post('/:userId', async (req, res) => {
         return res.status(409).json({ error: 'Stats already exist for this user' });
 
     try {
-        const stats = await req.stats.Model.create(userId, req.body);
+        const stats = await req.stats.Model.create(userId, readSave(req));
         res.status(201).json(stats);
     } catch (err) {
         if (err instanceof UnknownStatFieldError) {
@@ -127,7 +134,7 @@ userRouter.put('/:userId', async (req, res) => {
     const existed = Boolean(await req.stats.Model.get(userId));
 
     try {
-        const stats = await req.stats.Model.upsert(userId, req.body);
+        const stats = await req.stats.Model.upsert(userId, readSave(req));
         res.status(existed ? 200 : 201).json(stats);
     } catch (err) {
         if (err instanceof UnknownStatFieldError)
@@ -174,7 +181,7 @@ userRouter.patch('/:userId', async (req, res) => {
         return res.status(404).json({ error: 'No stats found for this user' });
 
     try {
-        const stats = await req.stats.Model.update(userId, req.body);
+        const stats = await req.stats.Model.update(userId, readSave(req));
         res.json(stats);
     } catch (err) {
         if (err instanceof UnknownStatFieldError)

@@ -8,6 +8,7 @@ import PlayerDetail from './pages/PlayerDetail.jsx';
 import Moderation from './pages/Moderation.jsx';
 import Cities from './pages/Cities.jsx';
 import Purchases from './pages/Purchases.jsx';
+import Reports from './pages/Reports.jsx';
 import Servers from './pages/Servers.jsx';
 import Games from './pages/Games.jsx';
 import Settings from './pages/Settings.jsx';
@@ -60,6 +61,7 @@ export default function App() {
                             <Route path="/players" element={<Players />} />
                             <Route path="/players/:userId" element={<PlayerDetail />} />
                             <Route path="/moderation" element={<Moderation />} />
+                            <Route path="/reports" element={<Reports />} />
                             <Route path="/cities" element={<Cities />} />
                             <Route path="/servers" element={<Servers />} />
                             <Route path="/purchases" element={<Purchases />} />

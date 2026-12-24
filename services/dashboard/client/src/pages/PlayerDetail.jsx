@@ -215,6 +215,30 @@ function Standing({ data, run, busy }) {
     );
 }
 
+// Where other players' reports have left them, in a game that has reports
+function Reported({ data, run, busy }) {
+    if (!data.reported) return null;
+    const { strikes, until, thisWeek } = data.reported;
+
+    return (
+        <div className="card">
+            <div className="card-title"><Icon name="flag" />Reports</div>
+            <div className="row-line">
+                {until ? <Badge tone="red">Restricted</Badge> : <span className="muted">Not restricted.</span>}
+                <span className="grow">
+                    {until ? `until ${dateTime(until)} · ` : ''}
+                    {number(thisWeek)} {thisWeek === 1 ? 'report' : 'reports'} and {number(strikes)} {strikes === 1 ? 'strike' : 'strikes'} this week
+                </span>
+                {until || strikes > 0 ? (
+                    <button type="button" className="button small" disabled={busy} onClick={() => run('restriction', { method: 'DELETE' }, 'Restriction cleared, and this week\'s strikes forgotten.')}>
+                        {until ? 'Clear restriction' : 'Forget strikes'}
+                    </button>
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
 function Passes({ data, run, busy }) {
     const confirm = useConfirm();
     if (data.products.length === 0 && data.otherProducts.length === 0) return null;
@@ -513,6 +537,7 @@ export default function PlayerDetail() {
                     <MessagingWarning />
                     <Notice status={isPurchaseStatus ? null : status} />
                     <Standing key={`standing:${userId}`} data={shown} run={run} busy={busy} />
+                    <Reported data={shown} run={run} busy={busy} />
                     <Passes data={shown} run={run} busy={busy} />
                     <Explosives data={shown} run={run} busy={busy} />
                     {shown.hasStats ? <Stats stats={shown.stats} /> : null}
