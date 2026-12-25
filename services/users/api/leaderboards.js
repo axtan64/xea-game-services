@@ -103,12 +103,12 @@ leaderboardsRouter.get('/ranks', async (req, res) => {
  *   get:
  *     summary: One of the calling game's leaderboards over a period
  *     description: >
- *       Troll Tower's, whose boards are `wins` and `playtime` (seconds). The top places, and where the players given stand, in
+ *       Troll Tower's, whose boards are `wins`, `playtime` (seconds) and `times` (the fastest climbs, in milliseconds). The top places, and where the players given stand, in
  *       one answer. A day begins at midnight UTC, a week on Monday and a month on its first; those are worked out once a
  *       minute at most.
  *     tags: [Users]
  *     parameters:
- *       - { in: path, name: board, required: true, schema: { type: string, enum: [wins, playtime] } }
+ *       - { in: path, name: board, required: true, schema: { type: string, enum: [wins, playtime, times] } }
  *       - { in: path, name: period, required: true, schema: { type: string, enum: [day, week, month, all] } }
  *       - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 25 } }
  *       - { in: query, name: userIds, schema: { type: string }, description: "Roblox user IDs, comma separated, at most 50" }
@@ -128,7 +128,7 @@ leaderboardsRouter.get('/ranks', async (req, res) => {
 leaderboardsRouter.get('/:board/:period', async (req, res) => {
     const { board, period } = req.params;
     const { Model } = req.stats;
-    if (!Model.readBoard || !Object.hasOwn(Model.BOARDS, board) || !periods.PERIODS.includes(period))
+    if (!Model.hasBoard?.(board) || !periods.PERIODS.includes(period))
         return res.status(404).json({ error: `${req.gameSlug} has no leaderboard ${board} over ${period}` });
 
     const userIds = readUserIds(req.query.userIds);

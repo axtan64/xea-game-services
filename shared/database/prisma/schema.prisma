@@ -277,6 +277,8 @@ model TrollPlayerStats {
     bestTime      Int      @default(0)
     // The day they last won on, which gave a lucky block, in days since 1970 (UTC)
     winDay        Int      @default(0)
+    // Their fastest climb of a day that the game's server followed from start to end: { day: in days since 1970 (UTC), ms }
+    dayRun        Json     @default("{}")
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 
@@ -294,6 +296,8 @@ model TrollDay {
     wins       Int    @default(0)
     // In seconds
     timePlayed Int    @default(0)
+    // Their fastest climb, in milliseconds, if any counted. Day 0 has their fastest ever
+    bestRun    Int?
 
     @@id([day, robloxId])
     @@index([robloxId])

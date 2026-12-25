@@ -19,12 +19,15 @@ const STAT_FIELDS = [
     'restriction',
     'bestTime',
     'winDay',
+    'dayRun',
 ];
 // The stats only this backend writes (models/TrollReport.js, and the dashboard): a save from the game leaves them as
 // they are (services/users/api/user.js)
 const BACKEND_FIELDS = ['restriction'];
 // The leaderboards: the stat each ranks players by, which has an index of its own
 const BOARDS = { wins: 'wins', playtime: 'timePlayed' };
+// The fastest climbs, which only TrollDay has, for every period. The game shows today's alone
+const RUNS = { times: 'bestRun' };
 // What each place carries beside what it is ranked by: the streak the game draws after a name
 const BOARD_FIELDS = { robloxId: true, wins: true, timePlayed: true, streak: true, streakDay: true };
 
@@ -36,6 +39,8 @@ class TrollPlayerStats extends createPlayerStatsModel('trollPlayerStats', STAT_F
         // Never worth losing the save itself
         await TrollDay.noteSave(robloxId, data)
             .catch((err) => console.error(`[troll] ${robloxId}'s day wasn't counted:`, err.message));
+        await TrollDay.noteRun(robloxId, data.dayRun)
+            .catch((err) => console.error(`[troll] ${robloxId}'s time wasn't counted:`, err.message));
         return super.upsert(robloxId, data);
     }
 
@@ -44,17 +49,21 @@ class TrollPlayerStats extends createPlayerStatsModel('trollPlayerStats', STAT_F
         return super.delete(robloxId);
     }
 
+    static hasBoard(board) {
+        return Object.hasOwn(BOARDS, board) || Object.hasOwn(RUNS, board);
+    }
+
     /**
      * One leaderboard over one period, and where some players stand on it
-     * @param {string} board One of BOARDS
+     * @param {string} board One that hasBoard has
      * @param {string} period One of lib/periods PERIODS
      * @param {{ limit: number, userIds: string[] }} wanted
      * @returns {Promise<{ top: Object[], places: Object<string, { rank: number, amount: number }> }>} The top places, best
      *     first: [{ robloxId, amount, streak, streakDay }], and by user ID the place of each who has one
      */
     static async readBoard(board, period, { limit, userIds }) {
-        const field = BOARDS[board];
-        if (period === 'all') return TrollPlayerStats.#readAllTime(field, limit, userIds);
+        const field = BOARDS[board] ?? RUNS[board];
+        if (period === 'all' && BOARDS[board]) return TrollPlayerStats.#readAllTime(field, limit, userIds);
 
         const { places, rankOf } = await TrollDay.readRanking(field, period);
         const top = places.slice(0, limit);
