@@ -361,6 +361,8 @@ function deleteOutcome(purchase) {
             return { note: 'The city keeps its cash boost.' };
         case 'robloxPass':
             return { note: 'This pass was bought on Roblox, which still says they own it, so the game still gives it them. Refunds are Roblox\'s to give.' };
+        case 'subscription':
+            return { note: 'Roblox still says this month was paid for, so the game logs it again when they next play. Refunds are Roblox\'s to give.' };
         default:
             return { note: 'Whatever it gave stays.' };
     }

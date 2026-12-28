@@ -32,6 +32,7 @@ const isCount = (value) => Number.isInteger(value) && value > 0 && value <= MOST
 // - explosive: `count` of an explosive into the buyer's stock (metadata.explosive)
 // - cash, boost: money or a cash boost for a city, which the city keeps
 // - robloxPass: a game pass bought on Roblox, which Roblox keeps; the record is only a record
+// - subscription: a month of one that is paid for on Roblox, which keeps it too
 // `undoable` says whether deleting the record can also take back what it gave
 function describeEffect(purchase) {
     const meta = purchase.metadata && typeof purchase.metadata === 'object' ? purchase.metadata : {};
@@ -45,6 +46,7 @@ function describeEffect(purchase) {
     if (meta.boost !== undefined) return { kind: 'boost', undoable: false };
     if (meta.donation !== undefined) return { kind: 'cash', undoable: false };
     if (purchase.productType === 'gamepass') return { kind: 'robloxPass', undoable: false };
+    if (purchase.productType === 'subscription') return { kind: 'subscription', undoable: false };
     return { kind: 'other', undoable: false };
 }
 

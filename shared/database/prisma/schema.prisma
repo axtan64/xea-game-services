@@ -64,7 +64,7 @@ model Purchase {
     recipient       User?    @relation("PurchaseRecipient", fields: [recipientId], references: [id])
     recipientId     String?
     productId       BigInt
-    productType     String   @default("devproduct") // 'gamepass' | 'devproduct'
+    productType     String   @default("devproduct") // 'gamepass' | 'devproduct' | 'subscription' (one for each month paid for)
     priceRobux      Int
     robloxReceiptId String?  @unique // Roblox ProcessReceipt's PurchaseId - idempotency key; null for non-receipted (e.g. admin) grants
     purchasedAt     DateTime @default(now())

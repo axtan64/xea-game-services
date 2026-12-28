@@ -32,17 +32,17 @@ class Purchase {
         });
     }
 
-    // Update / create a purchase by its Roblox receipt ID
-    static upsertByReceiptId({ gameId, userId, recipientId, productId, productType, priceRobux, robloxReceiptId, metadata }) {
+    // Update / create a purchase by its Roblox receipt ID. `purchasedAt` is now if left out
+    static upsertByReceiptId({ gameId, userId, recipientId, productId, productType, priceRobux, robloxReceiptId, metadata, purchasedAt }) {
         if (!robloxReceiptId) {
-            return Purchase.create({ gameId, userId, recipientId, productId, productType, priceRobux, metadata });
+            return Purchase.create({ gameId, userId, recipientId, productId, productType, priceRobux, metadata, purchasedAt });
         }
 
         return getClient().purchase.upsert({
             where: { robloxReceiptId },
             create: {
                 gameId, userId, recipientId: recipientId ?? null,
-                productId: BigInt(productId), productType, priceRobux, robloxReceiptId, metadata,
+                productId: BigInt(productId), productType, priceRobux, robloxReceiptId, metadata, purchasedAt,
             },
             update: {},
         });

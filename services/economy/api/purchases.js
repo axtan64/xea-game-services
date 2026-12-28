@@ -3,6 +3,10 @@ const { Purchase, User } = require('database');
 
 const purchasesRouter = Router();
 
+const PRODUCT_TYPES = ['gamepass', 'devproduct', 'subscription'];
+// How far ahead of ours a game server's clock may be
+const CLOCK_SLACK_MS = 5 * 60 * 1000;
+
 /**
  * @swagger
  * /purchases:
@@ -25,11 +29,12 @@ const purchasesRouter = Router();
  *               userId: { type: string, description: "Roblox ID of the purchaser" }
  *               recipientId: { type: string, description: "Roblox ID of the recipient (defaults to userId)" }
  *               productId: { type: string }
- *               productType: { type: string, enum: [gamepass, devproduct] }
+ *               productType: { type: string, enum: [gamepass, devproduct, subscription], description: "A subscription is one purchase for each month paid for" }
  *               priceRobux: { type: number }
  *               robloxReceiptId: { type: string, description: "Roblox ProcessReceipt PurchaseId - omit for non-receipted grants (e.g. admin /grantproduct)" }
  *               grantsOwnership: { type: boolean, default: false }
  *               productKey: { type: string, description: "Required if grantsOwnership - the key written into ownedProducts" }
+ *               purchasedAt: { type: string, format: date-time, description: "When it was bought, if not just now: a subscription's month can be logged long after it was paid for" }
  *               metadata: { type: object }
  *     responses:
  *       200: { description: Logged (and granted, if requested) successfully }
@@ -37,10 +42,14 @@ const purchasesRouter = Router();
  *       500: { description: Write failed - caller should retry the whole request later }
  */
 purchasesRouter.post('/', async (req, res) => {
-    const { userId, recipientId, productId, productType, priceRobux, robloxReceiptId, grantsOwnership, productKey, metadata } = req.body ?? {};
+    const { userId, recipientId, productId, productType, priceRobux, robloxReceiptId, grantsOwnership, productKey, purchasedAt, metadata } = req.body ?? {};
 
-    if (!userId || !productId || !['gamepass', 'devproduct'].includes(productType) || typeof priceRobux !== 'number')
-        return res.status(400).json({ error: 'userId, productId, productType (gamepass|devproduct), and priceRobux (number) are required' });
+    if (!userId || !productId || !PRODUCT_TYPES.includes(productType) || typeof priceRobux !== 'number')
+        return res.status(400).json({ error: `userId, productId, productType (${PRODUCT_TYPES.join('|')}), and priceRobux (number) are required` });
+
+    const boughtAt = purchasedAt == null ? undefined : new Date(purchasedAt);
+    if (boughtAt && (typeof purchasedAt !== 'string' || !(boughtAt.getTime() <= Date.now() + CLOCK_SLACK_MS)))
+        return res.status(400).json({ error: 'purchasedAt must be an ISO date that isn\'t in the future' });
 
     if (grantsOwnership && !productKey)
         return res.status(400).json({ error: 'productKey is required when grantsOwnership is true' });
@@ -73,6 +82,7 @@ purchasesRouter.post('/', async (req, res) => {
             priceRobux,
             robloxReceiptId,
             metadata,
+            purchasedAt: boughtAt,
         });
     } catch (err) {
         console.error('Error logging purchase:', err);
