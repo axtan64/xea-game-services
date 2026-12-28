@@ -51,7 +51,7 @@ class TrollDay {
      * Keeps the time in a save for the day it was made on, and for all time, wherever it is their fastest
      * @param {string} robloxId
      * @param {{ day: number, ms: number }} [dayRun] The save's stat: their fastest climb of a day (in days since 1970, UTC). 0 ms
-     *     takes that day's away
+     *     takes every time of theirs away, whatever day it is from
      */
     static async noteRun(robloxId, { day, ms } = {}) {
         const today = dayOf(Date.now());
@@ -60,11 +60,7 @@ class TrollDay {
 
         const id = BigInt(robloxId);
         if (ms === 0) {
-            await getClient().$executeRaw`
-                UPDATE "TrollDay" SET "bestRun" = CASE WHEN "day" = ${EVER}::int THEN (
-                    SELECT MIN(o."bestRun") FROM "TrollDay" o WHERE o."robloxId" = ${id}::bigint AND o."day" NOT IN (${EVER}::int, ${day}::int)
-                ) END
-                WHERE "robloxId" = ${id}::bigint AND "day" IN (${EVER}::int, ${day}::int)`;
+            await getClient().trollDay.updateMany({ where: { robloxId: id, bestRun: { not: null } }, data: { bestRun: null } });
             return;
         }
         // Most saves bring the one that is there already, and then nothing is written

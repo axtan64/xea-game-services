@@ -26,7 +26,7 @@ const STAT_FIELDS = [
 const BACKEND_FIELDS = ['restriction'];
 // The leaderboards: the stat each ranks players by, which has an index of its own
 const BOARDS = { wins: 'wins', playtime: 'timePlayed' };
-// The fastest climbs, which only TrollDay has, for every period. The game shows today's alone
+// The fastest climbs, which only TrollDay has, for every period
 const RUNS = { times: 'bestRun' };
 // What each place carries beside what it is ranked by: the streak the game draws after a name
 const BOARD_FIELDS = { robloxId: true, wins: true, timePlayed: true, streak: true, streakDay: true };
