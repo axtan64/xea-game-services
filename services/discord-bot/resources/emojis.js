@@ -6,6 +6,7 @@ module.exports = {
     CAMERA_FLASH: '📸',
     FLYING_MONEY: '💸',
     MONEY_BAG: '💰',
+    BANKNOTE: '💵',
     PENDING: '⏳',
     BANK: '🏦',
     LINK: '🔗'

@@ -2,7 +2,7 @@ const { getClient } = require('../client');
 const { hashGatewayToken } = require('../lib/hashToken');
 
 // The logs a game posts to Discord, each with the colour of its strip until the game is given one of its own
-const LOG_COLORS = { purchase: '#2ecc71', join: '#ffd700' };
+const LOG_COLORS = { purchase: '#2ecc71', join: '#ffd700', donation: '#08ff25' };
 
 class Game {
     static findAll() {

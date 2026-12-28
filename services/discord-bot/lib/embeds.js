@@ -5,6 +5,7 @@ const {
     ROBUX: robuxEmoji,
     CAMERA_FLASH: cameraFlashEmoji,
     FLYING_MONEY: flyingMoneyEmoji,
+    BANKNOTE: banknoteEmoji,
     MONEY_BAG: moneyBagEmoji,
     PENDING: pendingEmoji,
     BANK: bankEmoji,
@@ -13,6 +14,9 @@ const {
 const COLOR_FUNDS = 0x52acff;
 
 const ROBUX_TO_USD = 0.0038;
+
+// Whose games these are, at the foot of a donation
+const STUDIO = 'Axtan Studios';
 
 /**
  * Get the Discord footer embed for a particular game (to be attached to the embed to differentiate games and whatnot)
@@ -64,6 +68,32 @@ async function buildPurchaseEmbed({ userId, username, productName, robux, type, 
     };
 }
 
+/**
+ * Robux that one player sent to another, in whichever game it was
+ */
+async function buildDonationEmbed({ donatorId, donatorName, recipientId, recipientName, robux, gameSlug }) {
+    const [thumbnailUrl, color, game] = await Promise.all([
+        getAvatarThumbnailUrl(donatorId, 'avatar-bust'),
+        getLogColor(gameSlug, 'donation'),
+        // Its slug says which game it was as well, so a log is never lost for its name
+        gameSlug ? Game.getBySlug(gameSlug).catch(() => null) : null,
+    ]);
+    const amount = `${robuxEmoji}${robux.toLocaleString('en-US')}`;
+
+    return {
+        title: `${amount} Donation`,
+        description: `${amount} has been donated in **${game?.name ?? gameSlug ?? 'an unknown game'}**. ${banknoteEmoji}`,
+        color,
+        ...(thumbnailUrl && { thumbnail: { url: thumbnailUrl } }),
+        fields: [
+            { name: 'Donator', value: `[${donatorName}](${profileUrl(donatorId)})`, inline: true },
+            { name: 'Recipient', value: `[${recipientName}](${profileUrl(recipientId)})`, inline: true },
+        ],
+        footer: { text: STUDIO },
+        timestamp: new Date().toISOString(),
+    };
+}
+
 function buildFundsEmbed({ groupName, pending, total, iconUrl }) {
     const usd = (n) => (n * ROBUX_TO_USD).toFixed(2);
 
@@ -79,4 +109,4 @@ function buildFundsEmbed({ groupName, pending, total, iconUrl }) {
     };
 }
 
-module.exports = { buildTrackEmbed, buildPurchaseEmbed, buildFundsEmbed, ROBUX_TO_USD };
+module.exports = { buildTrackEmbed, buildPurchaseEmbed, buildDonationEmbed, buildFundsEmbed, ROBUX_TO_USD };

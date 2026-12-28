@@ -8,6 +8,7 @@ import { useConfirm } from '../ui.jsx';
 const LOGS = [
     { key: 'purchase', name: 'Purchases', title: 'Gamepass Purchase', text: 'has purchased a pass' },
     { key: 'join', name: 'Notable joins', title: 'Notable Player Joined', text: 'has joined the game!' },
+    { key: 'donation', name: 'Donations', title: 'Donation', text: 'has donated to another player' },
 ];
 
 // The strip down the left of each of the game's logs in Discord
