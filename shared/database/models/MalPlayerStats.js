@@ -33,15 +33,22 @@ const STAT_FIELDS = [
     'dailySpin',
     'socialTasks',
     'megaPacks',
+    'powerLaunches',
     'timeRewards',
+    'world',
+    'house',
+    'houseBest',
 ];
 // Kept as a BigNumber's "Layer;Exponent" text (the game's Services/Core/Numbers). A game build still sending a
-// plain number (its SAVE_BIG_NUMBERS flag off) has it kept as its text, which the game reads back as well
+// plain number (its SAVE_BIG_NUMBERS flag off) has it kept as its text, which the game reads back as well. Those
+// inside `house` are always sent as text
 const BIG_FIELDS = ['coins', 'stardust'];
-// The game's leaderboards: the stat each ranks players by, which has an index of its own
-const BOARDS = { altitude: 'bestAltitude' };
-// What each place on a board carries: the figure it is ranked by, and what the game draws beside it
+// The game's leaderboards, World 1's and World 2's: the stat each ranks players by, which has an index of its own
+const BOARDS = { altitude: 'bestAltitude', house: 'houseBest' };
+// What each place on World 1's carries: the figure it is ranked by, and what the game draws beside it
 const BOARD_FIELDS = { robloxId: true, bestAltitude: true, bestRocket: true, rebirths: true };
+// World 2's, whose rocket is in the save it keeps apart
+const HOUSE_BOARD_FIELDS = { robloxId: true, houseBest: true, house: true };
 
 // The save with each big field that came as a number turned into its text
 function textBig(data = {}) {
@@ -68,6 +75,14 @@ class MalPlayerStats extends createPlayerStatsModel('malPlayerStats', STAT_FIELD
 
     static updateQuietly(robloxId, data) {
         return super.updateQuietly(robloxId, textBig(data));
+    }
+
+    // World 2's places carry the best rocket owned there, taken out of the save rather than sending all of it
+    static async top(field, limit) {
+        if (field !== BOARDS.house) return super.top(field, limit);
+
+        const rows = await super.top(field, limit, HOUSE_BOARD_FIELDS);
+        return rows.map(({ house, ...place }) => ({ ...place, bestRocket: house.bestRocket }));
     }
 }
 

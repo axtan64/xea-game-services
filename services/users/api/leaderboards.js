@@ -36,7 +36,7 @@ function boardsOf(req, res) {
  * /leaderboards:
  *   get:
  *     summary: The calling game's player leaderboards
- *     description: For each board of the game (Merge and Launch has altitude, the highest a player's rockets have ever reached, and Troll Tower wins), the players with the most of its stat, most first, ties to the lower user ID. Declared before /{userId}, which would take the path otherwise.
+ *     description: For each board of the game (Merge and Launch has altitude, the highest a player's rockets have ever reached, and house, the same in its World 2; Troll Tower has wins and playtime), the players with the most of its stat, most first, ties to the lower user ID. Declared before /{userId}, which would take the path otherwise.
  *     tags: [Users]
  *     parameters:
  *       - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 25 }, description: Places on each board }

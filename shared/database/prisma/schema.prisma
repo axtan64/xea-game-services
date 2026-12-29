@@ -233,14 +233,25 @@ model MalPlayerStats {
     socialTasks   Json     @default("{}")
     // Mega Launches bought in the shop and not yet flown
     megaPacks     Int      @default(0)
+    // Power Launches held and not yet flown, by kind: { Ten: 2, Hundred: 1, isSwapped: true }. isSwapped says the Mega
+    // Launches bought while those hit 10x have become 10x ones
+    powerLaunches Json     @default("{}")
     // The round of time rewards the player is on, which goes on from one visit to the next and starts again on the
     // first of another day: { day = days since 1970 in UTC, from = timePlayed as it began, claimed = { [rewardId]: true } }
     timeRewards   Json     @default("{}")
+    // World 2, the house. The world last played, "Space" (World 1) or "House"; every other column that differs between
+    // the worlds holds World 1's, whichever that is. All of World 2's is in `house`, by the same stat names, its
+    // BigNumbers as text: { coins, hangar, bestRocket, ... }, and {} for a player who has never been. `houseBest` is the
+    // highest row reached there, counted from World 2's own pad (the game's rows there start at 10,000), 0 for none
+    world         String   @default("Space")
+    house         Json     @default("{}")
+    houseBest     Float    @default(0)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 
-    // The altitude leaderboard reads the top of it and counts the players above one
+    // Each leaderboard, World 1's and World 2's, reads the top of its column and counts the players above one
     @@index([bestAltitude])
+    @@index([houseBest])
 }
 
 // 1,000 Player Troll Tower

@@ -93,15 +93,15 @@ function createPlayerStatsModel(prismaModelName, fields, { boards, boardFields }
         // undefined for a game with none
         static BOARDS = boards;
 
-        // The players with the most of a ranked stat, most first, each with the board's fields
-        static top(field, limit) {
+        // The players with the most of a ranked stat, most first, each with the board's fields (or `select`'s)
+        static top(field, limit, select = boardFields) {
             checkRanked(field);
 
             return delegate().findMany({
                 where: { [field]: { gt: 0 } },
                 orderBy: [{ [field]: 'desc' }, { robloxId: 'asc' }],
                 take: limit,
-                select: boardFields,
+                select,
             });
         }
 
