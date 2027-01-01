@@ -2,14 +2,19 @@ const { Prisma } = require('@prisma/client');
 const { getClient } = require('../client');
 const { LONGEST, dayOf, firstDayOf } = require('../lib/periods');
 
+// The fastest climbs of each of the game's towers, in milliseconds, by the board that ranks them: the stat of a save that brings one (that
+// player's fastest of a day), and its column here. Another tower is one more of these, with a column for each
+const RUNS = {
+    times: { stat: 'dayRun', column: 'bestRun' },
+    timesEasy: { stat: 'dayRunEasy', column: 'bestRunEasy' },
+};
 // The stats that are counted by the day, by their column here: what a player has of each over some days, and which way they rank
 const STATS = {
     wins: { total: 'SUM("wins")::int', order: 'DESC' },
     timePlayed: { total: 'SUM("timePlayed")::int', order: 'DESC' },
-    // Their fastest climb, in milliseconds
-    bestRun: { total: 'MIN("bestRun")', order: 'ASC' },
 };
-// Stands for all time, as the days themselves are only kept for a month. Only `bestRun` has it: the others' are in TrollPlayerStats
+for (const { column } of Object.values(RUNS)) STATS[column] = { total: `MIN("${column}")`, order: 'ASC' };
+// Stands for all time, as the days themselves are only kept for a month. Only RUNS have it: the others' are in TrollPlayerStats
 const EVER = 0;
 // The most that one save may add to a day: a save put back from the copy on Roblox (or by hand) isn't today's doing
 const MOST_WINS = 100;
@@ -26,6 +31,8 @@ let tidiedDay = 0;
  * out as they are saved, from how much further on the save is than the last, so the game sends nothing for it
  */
 class TrollDay {
+    static RUNS = RUNS;
+
     /**
      * Adds what a save has over the one before it to today. Call it before that save is written
      * @param {string} robloxId
@@ -48,33 +55,35 @@ class TrollDay {
     }
 
     /**
-     * Keeps the time in a save for the day it was made on, and for all time, wherever it is their fastest
+     * Keeps the time in a save for the day it was made on, and for all time, wherever it is their fastest in that tower
      * @param {string} robloxId
+     * @param {'bestRun' | 'bestRunEasy'} column The tower's, one of RUNS
      * @param {{ day: number, ms: number }} [dayRun] The save's stat: their fastest climb of a day (in days since 1970, UTC). 0 ms
-     *     takes every time of theirs away, whatever day it is from
+     *     takes every time of theirs in that tower away, whatever day it is from
      */
-    static async noteRun(robloxId, { day, ms } = {}) {
+    static async noteRun(robloxId, column, { day, ms } = {}) {
         const today = dayOf(Date.now());
         // Yesterday's may be saved just after midnight
         if (!Number.isInteger(ms) || ms < 0 || (day !== today && day !== today - 1)) return;
 
         const id = BigInt(robloxId);
         if (ms === 0) {
-            await getClient().trollDay.updateMany({ where: { robloxId: id, bestRun: { not: null } }, data: { bestRun: null } });
+            await getClient().trollDay.updateMany({ where: { robloxId: id, [column]: { not: null } }, data: { [column]: null } });
             return;
         }
+        const run = Prisma.raw(`"${column}"`);
         // Most saves bring the one that is there already, and then nothing is written
         await getClient().$executeRaw`
-            INSERT INTO "TrollDay" ("day", "robloxId", "bestRun")
+            INSERT INTO "TrollDay" ("day", "robloxId", ${run})
             VALUES (${day}::int, ${id}::bigint, ${ms}::int), (${EVER}::int, ${id}::bigint, ${ms}::int)
-            ON CONFLICT ("day", "robloxId") DO UPDATE SET "bestRun" = EXCLUDED."bestRun"
-            WHERE "TrollDay"."bestRun" IS NULL OR "TrollDay"."bestRun" > EXCLUDED."bestRun"`;
+            ON CONFLICT ("day", "robloxId") DO UPDATE SET ${run} = EXCLUDED.${run}
+            WHERE "TrollDay".${run} IS NULL OR "TrollDay".${run} > EXCLUDED.${run}`;
     }
 
     /**
      * Everybody who did any of something in the period that is now, best first, ties to the lower user ID. At most a minute old
-     * @param {'wins' | 'timePlayed' | 'bestRun'} stat
-     * @param {'day' | 'week' | 'month' | 'all'} period `all` for `bestRun` alone
+     * @param {'wins' | 'timePlayed' | 'bestRun' | 'bestRunEasy'} stat
+     * @param {'day' | 'week' | 'month' | 'all'} period `all` for RUNS alone
      * @returns {Promise<{ places: { robloxId: BigInt, amount: number }[], rankOf: Map<string, number> }>} rankOf has their
      *     places, 1 for the top, by user ID
      */

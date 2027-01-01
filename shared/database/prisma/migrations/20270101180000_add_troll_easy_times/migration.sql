@@ -1,0 +1,7 @@
+-- AlterTable
+ALTER TABLE "TrollPlayerStats" ADD COLUMN "bestTimeEasy" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "dayRunEasy" JSONB NOT NULL DEFAULT '{}',
+ADD COLUMN "easyWins" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "TrollDay" ADD COLUMN "bestRunEasy" INTEGER;

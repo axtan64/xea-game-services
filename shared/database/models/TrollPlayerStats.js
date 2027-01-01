@@ -20,14 +20,16 @@ const STAT_FIELDS = [
     'bestTime',
     'winDay',
     'dayRun',
+    'bestTimeEasy',
+    'dayRunEasy',
+    'easyWins',
 ];
 // The stats only this backend writes (models/TrollReport.js, and the dashboard): a save from the game leaves them as
 // they are (services/users/api/user.js)
 const BACKEND_FIELDS = ['restriction'];
-// The leaderboards: the stat each ranks players by, which has an index of its own
+// The leaderboards: the stat each ranks players by, which has an index of its own. The fastest climbs are only in TrollDay, for every
+// period (TrollDay.RUNS)
 const BOARDS = { wins: 'wins', playtime: 'timePlayed' };
-// The fastest climbs, which only TrollDay has, for every period
-const RUNS = { times: 'bestRun' };
 // What each place carries beside what it is ranked by: the streak the game draws after a name
 const BOARD_FIELDS = { robloxId: true, wins: true, timePlayed: true, streak: true, streakDay: true };
 
@@ -39,8 +41,10 @@ class TrollPlayerStats extends createPlayerStatsModel('trollPlayerStats', STAT_F
         // Never worth losing the save itself
         await TrollDay.noteSave(robloxId, data)
             .catch((err) => console.error(`[troll] ${robloxId}'s day wasn't counted:`, err.message));
-        await TrollDay.noteRun(robloxId, data.dayRun)
-            .catch((err) => console.error(`[troll] ${robloxId}'s time wasn't counted:`, err.message));
+        for (const { stat, column } of Object.values(TrollDay.RUNS)) {
+            await TrollDay.noteRun(robloxId, column, data[stat])
+                .catch((err) => console.error(`[troll] ${robloxId}'s ${stat} wasn't counted:`, err.message));
+        }
         return super.upsert(robloxId, data);
     }
 
@@ -50,7 +54,7 @@ class TrollPlayerStats extends createPlayerStatsModel('trollPlayerStats', STAT_F
     }
 
     static hasBoard(board) {
-        return Object.hasOwn(BOARDS, board) || Object.hasOwn(RUNS, board);
+        return Object.hasOwn(BOARDS, board) || Object.hasOwn(TrollDay.RUNS, board);
     }
 
     /**
@@ -62,7 +66,7 @@ class TrollPlayerStats extends createPlayerStatsModel('trollPlayerStats', STAT_F
      *     first: [{ robloxId, amount, streak, streakDay }], and by user ID the place of each who has one
      */
     static async readBoard(board, period, { limit, userIds }) {
-        const field = BOARDS[board] ?? RUNS[board];
+        const field = BOARDS[board] ?? TrollDay.RUNS[board].column;
         if (period === 'all' && BOARDS[board]) return TrollPlayerStats.#readAllTime(field, limit, userIds);
 
         const { places, rankOf } = await TrollDay.readRanking(field, period);
